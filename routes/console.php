@@ -37,3 +37,35 @@ Artisan::command('factures:alertes-retard', function (AlertesRetard $alertes) {
 
 // L heure et les jours sont dans Administration > Parametres > Alertes : verifies chaque minute.
 Schedule::command('factures:alertes-retard')->everyMinute()->when(fn () => AlertesSettings::doitEnvoyerMaintenant())->withoutOverlapping();
+
+// Retire exactement les donnees creees par Database\Seeders\DemoSeeder (a faire avant l import des vraies factures).
+Artisan::command('demo:supprimer {--force : ne pas demander de confirmation}', function () {
+    $crees = \App\Models\Setting::read(\Database\Seeders\DemoSeeder::SETTING);
+    if ($crees === []) {
+        $this->info('Aucune donnée de démonstration à supprimer.');
+
+        return 0;
+    }
+    $resume = collect($crees)->map(fn ($ids, $table) => count($ids).' '.$table)->implode(', ');
+    if (! $this->option('force') && ! $this->confirm("Supprimer les données de démonstration ({$resume}) ?")) {
+        return 1;
+    }
+
+    \Illuminate\Support\Facades\DB::transaction(function () use ($crees) {
+        $db = fn (string $table) => \Illuminate\Support\Facades\DB::table($table);
+        foreach (['Facture' => 'factures', 'Fournisseur' => 'fournisseurs', 'Marche' => 'marches', 'Bordereau' => 'bordereaux', 'Credit' => 'credits'] as $sujet => $table) {
+            foreach (array_chunk($crees[$table] ?? [], 1000) as $ids) {
+                $db('activity_logs')->where('subject_type', $sujet)->whereIn('subject_id', $ids)->delete();
+            }
+        }
+        // Ordre : d abord ce qui reference les autres tables (lignes, etapes et pieces suivent les factures).
+        foreach (['rappels', 'bordereaux', 'factures', 'credits', 'marches', 'fournisseurs', 'imputations', 'services', 'exercices'] as $table) {
+            foreach (array_chunk($crees[$table] ?? [], 1000) as $ids) {
+                $db($table)->whereIn('id', $ids)->delete();
+            }
+        }
+        \App\Models\Setting::query()->whereKey(\Database\Seeders\DemoSeeder::SETTING)->delete();
+    });
+
+    $this->info('Données de démonstration supprimées.');
+})->purpose('Delete the demo data created by DemoSeeder');
