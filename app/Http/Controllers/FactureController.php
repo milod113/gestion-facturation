@@ -12,6 +12,7 @@ use App\Models\Marche;
 use App\Models\Rappel;
 use App\Services\CircuitFacture;
 use App\Services\DetecteurDoublons;
+use App\Services\SaisieAssistee;
 use App\Support\AlertesSettings;
 use App\Support\MontantEnLettres;
 use App\Support\Referentiels;
@@ -195,6 +196,14 @@ class FactureController extends Controller
         ]);
 
         return response()->json(['doublons' => $detecteur->chercher($saisie, $saisie['ignorer'] ?? null)]);
+    }
+
+    /** Valeurs proposees pour pre-remplir le formulaire quand on choisit le fournisseur. */
+    public function saisieAssistee(Request $request, SaisieAssistee $saisie)
+    {
+        $donnees = $request->validate(['fournisseur_id' => ['required', 'integer', Rule::exists('fournisseurs', 'id')], 'ignorer' => ['nullable', 'integer']]);
+
+        return response()->json($saisie->pour(Fournisseur::query()->findOrFail($donnees['fournisseur_id']), $donnees['ignorer'] ?? null));
     }
 
     /**

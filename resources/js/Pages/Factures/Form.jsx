@@ -2,11 +2,13 @@ import { Field, FormLayout, Section, SummaryHeader, SummaryList, SummaryRow, inp
 import { FournisseurPicker, Picker, StatutBadge, Svg, icons, money, shortDate, usePermissions } from '@/Components/Facturation';
 import { useForm } from '@inertiajs/react';
 import axios from 'axios';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const TAUX = [19, 9, 0];
 const round2 = (value) => Math.round((Number(value) || 0) * 100) / 100;
-const emptyLine = () => ({ designation: '', quantite: 1, prix_unitaire: '', taux_tva: 19 });
+const emptyLine = (taux = 19) => ({ designation: '', quantite: 1, prix_unitaire: '', taux_tva: taux });
+// Champs que la saisie assistee peut remplir, avec leur libelle.
+const CHAMPS_ASSISTES = { marche_id: 'Marché', service_id: 'Service', imputation_id: 'Imputation', n_bon: 'N° de bon' };
 
 export default function FactureForm({ facture, fournisseur, services, imputations, exercices, marches, editing = false }) {
     const can = usePermissions();
@@ -42,6 +44,50 @@ export default function FactureForm({ facture, fournisseur, services, imputation
         return () => { window.clearTimeout(timer); controller.abort(); };
     }, [data.fournisseur_id, data.numero_facture, data.date_facture, totals.ttc]);
 
+    // Saisie assistee : au choix du fournisseur, remplit les champs vides d apres son marche en cours et sa derniere facture.
+    const [assistance, setAssistance] = useState(null);
+    const [auto, setAuto] = useState({});
+    const premierFournisseur = useRef(editing ? data.fournisseur_id : null);
+    useEffect(() => {
+        if (!data.fournisseur_id) { setAssistance(null); return undefined; }
+        if (premierFournisseur.current && String(premierFournisseur.current) === String(data.fournisseur_id)) return undefined;
+        premierFournisseur.current = null;
+        const controller = new AbortController();
+        axios.get(route('factures.saisie-assistee'), { params: { fournisseur_id: data.fournisseur_id, ignorer: editing ? facture.id : null }, signal: controller.signal })
+            .then(({ data: proposition }) => {
+                const remplis = {};
+                const changements = {};
+                Object.keys(CHAMPS_ASSISTES).forEach((champ) => {
+                    const actuel = data[champ]; // le marche est deja vide : le choix du fournisseur l efface
+                    const vide = actuel === '' || actuel === null || actuel === undefined;
+                    // Un champ rempli par l assistance pour le fournisseur precedent est remplace ; une saisie de l utilisateur, jamais.
+                    const precedentAuto = auto[champ] !== undefined && String(auto[champ]) === String(actuel);
+                    if (!vide && !precedentAuto) return;
+                    const valeur = proposition.valeurs[champ];
+                    if (valeur !== null && valeur !== undefined && valeur !== '') {
+                        changements[champ] = valeur;
+                        remplis[champ] = valeur;
+                    } else if (precedentAuto) {
+                        changements[champ] = '';
+                    }
+                });
+                setData((current) => ({ ...current, ...changements }));
+                setAuto(remplis);
+                setAssistance({ ...proposition, annule: false });
+            }).catch(() => {});
+        return () => controller.abort();
+    }, [data.fournisseur_id]);
+    const annulerAssistance = () => {
+        setData((current) => ({ ...current, ...Object.fromEntries(Object.keys(auto).filter((champ) => String(current[champ]) === String(auto[champ])).map((champ) => [champ, ''])) }));
+        setAuto({});
+        setAssistance((current) => ({ ...current, annule: true }));
+    };
+    const reprendreLignes = () => {
+        setDetail(true);
+        setData((current) => ({ ...current, lignes: assistance.lignes.map((ligne) => ({ ...ligne })) }));
+    };
+    const tauxHabituel = assistance?.taux_tva ?? null;
+
     const marchesDuFournisseur = marches.filter((marche) => !data.fournisseur_id || String(marche.fournisseur_id) === String(data.fournisseur_id));
     const chooseMarche = (id) => {
         const marche = marches.find((item) => String(item.id) === String(id));
@@ -49,7 +95,7 @@ export default function FactureForm({ facture, fournisseur, services, imputation
     };
     const toggleDetail = (value) => {
         setDetail(value);
-        setData((current) => ({ ...current, lignes: value ? (current.lignes.length ? current.lignes : [emptyLine()]) : [] }));
+        setData((current) => ({ ...current, lignes: value ? (current.lignes.length ? current.lignes : [emptyLine(tauxHabituel ?? 19)]) : [] }));
     };
     const setLine = (index, key, value) => setData('lignes', data.lignes.map((ligne, i) => (i === index ? { ...ligne, [key]: value } : ligne)));
 
@@ -75,6 +121,9 @@ export default function FactureForm({ facture, fournisseur, services, imputation
                 <Field label="Fournisseur" name="fournisseur_id" error={errors.fournisseur_id} required wide>
                     <FournisseurPicker value={data.fournisseur_id} initial={fournisseur} onChange={(id) => setData((current) => ({ ...current, fournisseur_id: id, marche_id: '' }))} error={errors.fournisseur_id} canCreate={can('fournisseurs.create')} />
                 </Field>
+                {assistance && (assistance.marche || assistance.derniere) && (
+                    <Assistance assistance={assistance} auto={auto} services={services} imputations={imputations} onAnnuler={annulerAssistance} onLignes={reprendreLignes} lignesDejaSaisies={data.lignes.some((ligne) => ligne.designation)} />
+                )}
                 <Field label="N° de facture" name="numero_facture" error={errors.numero_facture} required>
                     <input id="numero_facture" value={data.numero_facture} onChange={(event) => setData('numero_facture', event.target.value)} className={inputClass(errors.numero_facture)} autoFocus={!editing} />
                 </Field>
@@ -136,8 +185,9 @@ export default function FactureForm({ facture, fournisseur, services, imputation
                             <Field label="TVA (DA)" name="montant_tva" error={errors.montant_tva}>
                                 <div className="flex gap-2">
                                     <input id="montant_tva" type="number" step="0.01" min="0" value={data.montant_tva ?? ''} onChange={(event) => setData('montant_tva', event.target.value)} className={inputClass(errors.montant_tva)} />
-                                    {TAUX.map((taux) => <button key={taux} type="button" onClick={() => setData('montant_tva', round2(Number(data.montant_ht) * taux / 100))} className="btn-secondary shrink-0 px-2.5 text-xs" title={`Calculer ${taux} % du HT`}>{taux} %</button>)}
+                                    {TAUX.map((taux) => <button key={taux} type="button" onClick={() => setData('montant_tva', round2(Number(data.montant_ht) * taux / 100))} className={`btn-secondary shrink-0 px-2.5 text-xs ${taux === tauxHabituel ? 'ring-2 ring-gold-400' : ''}`} title={taux === tauxHabituel ? `Taux habituel de ce fournisseur : calculer ${taux} % du HT` : `Calculer ${taux} % du HT`}>{taux} %</button>)}
                                 </div>
+                                {tauxHabituel !== null && <p className="mt-1.5 text-xs text-muted">Taux habituel de ce fournisseur : <span className="font-semibold text-ink">{tauxHabituel} %</span></p>}
                             </Field>
                         </div>
                     ) : (
@@ -156,7 +206,7 @@ export default function FactureForm({ facture, fournisseur, services, imputation
                                     <button type="button" onClick={() => setData('lignes', data.lignes.filter((_, i) => i !== index))} className="grid h-9 w-9 place-items-center rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-950" aria-label="Supprimer la ligne"><Svg>{icons.trash}</Svg></button>
                                 </div>
                             ))}
-                            <button type="button" onClick={() => setData('lignes', [...data.lignes, emptyLine()])} className="btn-secondary"><Svg>{icons.plus}</Svg>Ajouter une ligne</button>
+                            <button type="button" onClick={() => setData('lignes', [...data.lignes, emptyLine(tauxHabituel ?? 19)])} className="btn-secondary"><Svg>{icons.plus}</Svg>Ajouter une ligne</button>
                         </div>
                     )}
                 </div>
@@ -168,6 +218,52 @@ export default function FactureForm({ facture, fournisseur, services, imputation
                 </Field>
             </Section>
         </FormLayout>
+    );
+}
+
+function Assistance({ assistance, auto, services, imputations, onAnnuler, onLignes, lignesDejaSaisies }) {
+    const { marche, derniere } = assistance;
+    const libelle = (champ, valeur) => {
+        if (champ === 'service_id') return services.find((item) => String(item.id) === String(valeur))?.code;
+        if (champ === 'imputation_id') return imputations.find((item) => String(item.id) === String(valeur))?.code;
+        if (champ === 'marche_id') return marche?.numero;
+        return valeur;
+    };
+    const remplis = Object.entries(auto);
+
+    return (
+        <div className="animate-fade-up rounded-2xl border border-gold-300/60 bg-gradient-to-br from-gold-100/70 via-surface to-surface p-4 md:col-span-2 dark:border-gold-500/30 dark:from-gold-500/10" role="status">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex min-w-0 items-start gap-3">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 text-white shadow"><Svg className="h-4 w-4">{icons.sparkle}</Svg></span>
+                    <div className="min-w-0 text-sm">
+                        <p className="font-bold text-ink">Saisie assistée</p>
+                        <p className="mt-0.5 text-xs text-muted">
+                            {marche && <>D'après {marche.type.toLowerCase()} <span className="font-semibold text-ink">{marche.numero}</span> ({marche.reste > 0 ? <>reste {money(marche.reste)}</> : 'entièrement facturé'})</>}
+                            {marche && derniere && ' et '}
+                            {derniere && <>{marche ? 'la' : "D'après la"} dernière facture <span className="font-semibold text-ink">{derniere.numero_facture}</span> reçue le {shortDate(derniere.date_reception)}</>}.
+                        </p>
+                        {remplis.length > 0 ? (
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                                {remplis.map(([champ, valeur]) => (
+                                    <span key={champ} className="inline-flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-xs ring-1 ring-gold-300/70 dark:ring-gold-500/30">
+                                        <Svg className="h-3 w-3 text-gold-600">{icons.check}</Svg><span className="text-muted">{CHAMPS_ASSISTES[champ]}</span><span className="font-semibold text-ink">{libelle(champ, valeur)}</span>
+                                    </span>
+                                ))}
+                            </div>
+                        ) : <p className="mt-1 text-xs text-muted">{assistance.annule ? 'Remplissage annulé : les champs ont été vidés.' : 'Les champs étaient déjà remplis : rien n\'a été modifié.'}</p>}
+                    </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                    {assistance.lignes.length > 0 && !lignesDejaSaisies && (
+                        <button type="button" onClick={onLignes} className="btn-secondary px-3 py-1.5 text-xs" title="Recopier les désignations, quantités et prix de la dernière facture">
+                            Reprendre ses {assistance.lignes.length} ligne{assistance.lignes.length > 1 ? 's' : ''}
+                        </button>
+                    )}
+                    {remplis.length > 0 && <button type="button" onClick={onAnnuler} className="btn-secondary px-3 py-1.5 text-xs">Annuler le remplissage</button>}
+                </div>
+            </div>
+        </div>
     );
 }
 
