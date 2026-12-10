@@ -12,6 +12,7 @@ const navigationGroups = [
             { label: "Vue d'ensemble", description: 'Tableau de bord', href: 'dashboard', active: 'dashboard', icon: 'grid', permission: 'dashboard.view' },
             { label: 'Mes rappels', description: 'Travaux à effectuer', href: 'rappels.index', active: 'rappels.*', icon: 'bell', badge: 'rappels_a_echeance' },
             { label: 'Retards', description: 'Factures en attente trop longtemps', href: 'retards.index', active: 'retards.*', icon: 'clock', permission: 'factures.view', badge: 'factures_en_retard' },
+            { label: 'Rapports officiels', description: 'Crédits, mandats et dettes à imprimer', href: 'rapports.index', active: 'rapports.*', icon: 'printer', permission: 'factures.view' },
             { label: 'Qualité des données', description: 'Anomalies à corriger', href: 'qualite.index', active: 'qualite.*', icon: 'check', permission: 'factures.view' },
         ],
     },

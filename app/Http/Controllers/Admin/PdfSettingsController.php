@@ -63,6 +63,7 @@ class PdfSettingsController extends Controller
         $donnees = match ($type) {
             'attestation' => ['facture' => $factures->first()->forceFill(['service_fait_le' => now()->subDays(19)->toDateString(), 'service_fait_signataire' => 'M. Benali, chef du service Pharmacie'])],
             'engagement' => ['facture' => $factures->first(), 'budget' => ['ouvert' => 5000000, 'anterieur' => 1240500, 'disponible' => 5000000 - 1240500 - (float) $factures->first()->montant_ttc]],
+            'credits', 'mandats', 'dettes' => self::exempleRapport($type),
             'bordereau' => ['bordereau' => new Bordereau(['numero' => now()->year.'/001', 'date_envoi' => now()->toDateString(), 'destinataire' => 'Monsieur le Contrôleur financier']), 'factures' => $factures],
             default => [
                 'titre' => $type === 'releve' ? 'Relevé des factures — '.$factures->first()->fournisseur->raison_sociale : 'État récapitulatif des factures',
@@ -73,7 +74,7 @@ class PdfSettingsController extends Controller
             ],
         };
 
-        return DocumentPdf::make($type, $donnees, $settings, in_array($type, ['etat', 'releve'], true) ? 'landscape' : 'portrait', apercu: true)->stream('apercu.pdf');
+        return DocumentPdf::make($type, $donnees, $settings, in_array($type, ['etat', 'releve', 'credits', 'mandats', 'dettes'], true) ? 'landscape' : 'portrait', apercu: true)->stream('apercu.pdf');
     }
 
     public function uploadLogo(Request $request): RedirectResponse
@@ -89,6 +90,46 @@ class PdfSettingsController extends Controller
         Storage::disk('local')->delete(PdfSettings::LOGO_PATH);
 
         return back()->with('success', 'Logo d\'origine du CHU rétabli.');
+    }
+
+    /** Donnees fictives des rapports officiels, dans le format produit par App\Services\RapportsOfficiels. */
+    private static function exempleRapport(string $type): array
+    {
+        $annee = now()->year;
+        if ($type === 'credits') {
+            $ligne = fn (string $code, string $libelle, string $chapitre, float $ouvert, float $engage, float $mandate, float $attente) => [
+                'imputation' => ['code' => $code, 'libelle' => $libelle, 'chapitre' => $chapitre],
+                'ouvert' => $ouvert, 'engage' => $engage, 'mandate' => $mandate, 'en_attente' => $attente,
+                'disponible' => $ouvert - $engage, 'taux' => round($engage / $ouvert * 100, 1)];
+            $lignes = collect([
+                $ligne('22-01', 'Produits pharmaceutiques', '22', 38810000, 31240500, 27410000, 1530000),
+                $ligne('22-02', 'Consommables médicaux', '22', 12500000, 9120000, 8015000, 412500),
+                $ligne('25-01', 'Entretien des bâtiments', '25', 6000000, 2150000, 1980000, 0),
+            ]);
+            $totaux = fn ($groupe) => [...collect(['ouvert', 'engage', 'mandate', 'en_attente', 'disponible'])->mapWithKeys(fn ($cle) => [$cle => $groupe->sum($cle)])->all(),
+                'taux' => round($groupe->sum('engage') / $groupe->sum('ouvert') * 100, 1)];
+
+            return ['titre' => 'Situation des crédits', 'sousTitre' => "Exercice {$annee} · situation au ".now()->format('d/m/Y'),
+                'chapitres' => $lignes->groupBy(fn ($ligne) => $ligne['imputation']['chapitre'])->map(fn ($groupe, $chapitre) => ['libelle' => $chapitre, 'lignes' => $groupe->values()->all(), 'totaux' => $totaux($groupe)])->values()->all(),
+                'totaux' => $totaux($lignes)];
+        }
+        if ($type === 'mandats') {
+            $lignes = [
+                ['n_mandat' => "{$annee}/0412", 'date_mandat' => now()->subDays(12)->format('d/m/Y'), 'fournisseur' => 'SARL Médi-Équipement', 'fournisseur_code' => 'F001', 'facture' => 'FA-2026-0142', 'date_facture' => now()->subDays(40)->format('d/m/Y'), 'imputation' => '22-01', 'montant' => 1820700.00, 'paye_le' => now()->subDays(3)->format('d/m/Y')],
+                ['n_mandat' => "{$annee}/0413", 'date_mandat' => now()->subDays(12)->format('d/m/Y'), 'fournisseur' => 'EURL Bureau Plus', 'fournisseur_code' => 'F002', 'facture' => '2026/88', 'date_facture' => now()->subDays(35)->format('d/m/Y'), 'imputation' => '25-01', 'montant' => 102340.00, 'paye_le' => null],
+            ];
+
+            return ['titre' => 'État des mandats émis', 'sousTitre' => "Mandats · Exercice {$annee}", 'lignes' => $lignes, 'total' => 1923040.00, 'paye' => 1820700.00,
+                'recapitulatif' => [['code' => '22-01', 'libelle' => 'Produits pharmaceutiques', 'nombre' => 1, 'montant' => 1820700.00, 'paye' => 1820700.00], ['code' => '25-01', 'libelle' => 'Entretien des bâtiments', 'nombre' => 1, 'montant' => 102340.00, 'paye' => 0]]];
+        }
+        $lignes = [
+            ['facture' => 'FA-2026-0156', 'date_facture' => now()->subDays(130)->format('d/m/Y'), 'recue_le' => now()->subDays(126)->format('d/m/Y'), 'exercice' => $annee, 'jours' => 126, 'etape' => 'Mandatée', 'mandat' => "{$annee}/0398", 'montant' => 490875.00],
+            ['facture' => 'FA-2026-0171', 'date_facture' => now()->subDays(22)->format('d/m/Y'), 'recue_le' => now()->subDays(20)->format('d/m/Y'), 'exercice' => $annee, 'jours' => 20, 'etape' => 'Engagée', 'mandat' => null, 'montant' => 1215000.00],
+        ];
+
+        return ['titre' => 'État des dettes fournisseurs', 'sousTitre' => 'Arrêté au '.now()->format('d/m/Y').' · Factures reçues non payées · Tous exercices',
+            'fournisseurs' => [['libelle' => 'SARL Médi-Équipement', 'code' => 'F001', 'lignes' => $lignes, 'total' => 1705875.00]],
+            'anciennete' => \App\Services\RapportsOfficiels::anciennete(collect($lignes)), 'total' => 1705875.00, 'mandate' => 490875.00, 'nombre' => 2];
     }
 
     /** Factures fictives (non enregistrees) pour l apercu, meme quand la base est vide. */

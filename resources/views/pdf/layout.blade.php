@@ -27,6 +27,10 @@
         .num { text-align: right; white-space: nowrap; }
         .center { text-align: center; }
         .nowrap { white-space: nowrap; }
+        .subtotal td { background: #f4f5f7; font-weight: bold; }
+        .chapitre { background: {{ $colors['accent'] }}; color: #ffffff; font-weight: bold; text-transform: uppercase; font-size: {{ $size - 1 }}px; }
+        .muted { color: #6b7079; font-size: {{ $size - 1.5 }}px; }
+        .note { margin: 2px 0 8px; color: #6b7079; font-size: {{ $size - 2 }}px; }
         .total td { background: {{ $colors['tint'] }}; color: {{ $colors['dark'] }}; font-weight: bold; }
         .box { border: 1px solid {{ $colors['accent'] }}; padding: 8px 10px; margin: 8px 0; }
         .box-title { color: {{ $colors['dark'] }}; font-weight: bold; text-transform: uppercase; font-size: {{ $size - 1 }}px; margin-bottom: 4px; }

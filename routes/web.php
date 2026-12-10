@@ -18,6 +18,7 @@ use App\Http\Controllers\MarcheController;
 use App\Http\Controllers\PieceJointeController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QualiteController;
+use App\Http\Controllers\RapportController;
 use App\Http\Controllers\RappelController;
 use App\Http\Controllers\ReferentielController;
 use App\Http\Controllers\RetardController;
@@ -99,6 +100,11 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/retards', RetardController::class)->middleware('permission:factures.view')->name('retards.index');
     Route::get('/qualite', QualiteController::class)->middleware('permission:factures.view')->name('qualite.index');
+
+    Route::get('/rapports', [RapportController::class, 'index'])->middleware('permission:factures.view')->name('rapports.index');
+    Route::get('/rapports/credits', [RapportController::class, 'credits'])->middleware('permission:budget.view')->name('rapports.credits');
+    Route::get('/rapports/mandats', [RapportController::class, 'mandats'])->middleware('permission:factures.view')->name('rapports.mandats');
+    Route::get('/rapports/dettes', [RapportController::class, 'dettes'])->middleware('permission:factures.view')->name('rapports.dettes');
 
     Route::match(['get', 'post'], '/backups/database', [BackupController::class, 'download'])->middleware('permission:backups.run')->name('backups.database');
 

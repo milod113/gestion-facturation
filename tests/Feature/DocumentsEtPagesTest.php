@@ -34,7 +34,7 @@ class DocumentsEtPagesTest extends TestCase
             route('dashboard'), route('factures.index'), route('factures.create'), route('factures.show', $facture),
             route('fournisseurs.index'), route('fournisseurs.create'), route('fournisseurs.show', $this->fournisseur), route('fournisseurs.edit', $this->fournisseur),
             route('marches.index'), route('marches.create'), route('marches.show', $marche), route('marches.edit', $marche),
-            route('bordereaux.index'), route('bordereaux.create'), route('budget.index'), route('referentiels.index'), route('qualite.index'),
+            route('bordereaux.index'), route('bordereaux.create'), route('budget.index'), route('referentiels.index'), route('qualite.index'), route('rapports.index'),
             route('rappels.index'), route('help'), route('admin.users.index'), route('admin.journal.index'),
             route('admin.settings.pdf'), route('admin.settings.excel'), route('admin.settings.backup'), route('profile.edit'),
         ];

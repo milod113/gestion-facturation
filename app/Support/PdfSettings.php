@@ -20,6 +20,9 @@ class PdfSettings
         'bordereau' => "Bordereau d'envoi au CF",
         'etat' => 'État récapitulatif des factures',
         'releve' => 'Relevé fournisseur',
+        'credits' => 'Situation des crédits',
+        'mandats' => 'État des mandats émis',
+        'dettes' => 'État des dettes fournisseurs',
     ];
 
     public const FONTS = ['DejaVu Sans', 'DejaVu Serif', 'Helvetica', 'Times-Roman'];
@@ -55,6 +58,9 @@ class PdfSettings
                 'bordereau' => ['Le sous-directeur des finances'],
                 'etat' => ['Le chef du bureau de la facturation'],
                 'releve' => ['Le chef du bureau de la facturation'],
+                'credits' => ['Le chef du bureau du budget', 'Le sous-directeur des finances'],
+                'mandats' => ['Le chef du bureau de la facturation', "L'ordonnateur"],
+                'dettes' => ['Le chef du bureau de la facturation', 'Le sous-directeur des finances'],
             ],
         ];
     }
