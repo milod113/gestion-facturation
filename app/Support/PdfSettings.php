@@ -15,6 +15,7 @@ class PdfSettings
 
     /** Documents produits par l application : cle => libelle. */
     public const DOCUMENTS = [
+        'attestation' => 'Attestation de service fait',
         'engagement' => "Fiche d'engagement",
         'bordereau' => "Bordereau d'envoi au CF",
         'etat' => 'État récapitulatif des factures',
@@ -49,6 +50,7 @@ class PdfSettings
                 'page_numbers' => true,
             ],
             'signatures' => [
+                'attestation' => ['Le chef du service destinataire', 'Le responsable de la réception'],
                 'engagement' => ["L'ordonnateur", 'Le contrôleur financier'],
                 'bordereau' => ['Le sous-directeur des finances'],
                 'etat' => ['Le chef du bureau de la facturation'],

@@ -41,6 +41,7 @@ class CircuitFacture
             $facture = Facture::query()->lockForUpdate()->findOrFail($facture->id);
 
             match ($vers) {
+                StatutFacture::Verifiee => $de === StatutFacture::Recue ? $this->controlerServiceFait($facture) : null,
                 StatutFacture::Engagee => $this->controlerEngagement($facture),
                 StatutFacture::Rejetee => $this->exiger($donnees, 'motif_rejet', 'Indiquez le motif du rejet du contrôle financier.'),
                 StatutFacture::Mandatee => $this->exiger($donnees, 'n_mandat', 'Indiquez le numéro de mandat.') && $this->exiger($donnees, 'date_mandat', 'Indiquez la date du mandat.'),
@@ -73,6 +74,14 @@ class CircuitFacture
     public function demarrer(Facture $facture, User $user): void
     {
         $facture->etapes()->create(['de' => null, 'vers' => StatutFacture::Recue->value, 'user_id' => $user->id, 'user_name' => $user->name]);
+    }
+
+    /** Pas de verification sans l attestation du service destinataire. */
+    private function controlerServiceFait(Facture $facture): void
+    {
+        if (! $facture->serviceFait()) {
+            $this->refuser("Enregistrez d'abord l'attestation de service fait : le service destinataire doit confirmer la livraison ou la prestation.");
+        }
     }
 
     /** Engager suppose une imputation, un montant, et un credit suffisant sur l exercice. */

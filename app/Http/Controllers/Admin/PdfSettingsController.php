@@ -61,6 +61,7 @@ class PdfSettingsController extends Controller
         $factures = $this->exemples();
 
         $donnees = match ($type) {
+            'attestation' => ['facture' => $factures->first()->forceFill(['service_fait_le' => now()->subDays(19)->toDateString(), 'service_fait_signataire' => 'M. Benali, chef du service Pharmacie'])],
             'engagement' => ['facture' => $factures->first(), 'budget' => ['ouvert' => 5000000, 'anterieur' => 1240500, 'disponible' => 5000000 - 1240500 - (float) $factures->first()->montant_ttc]],
             'bordereau' => ['bordereau' => new Bordereau(['numero' => now()->year.'/001', 'date_envoi' => now()->toDateString(), 'destinataire' => 'Monsieur le Contrôleur financier']), 'factures' => $factures],
             default => [

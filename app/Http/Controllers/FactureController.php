@@ -22,7 +22,7 @@ use Inertia\Response;
 
 class FactureController extends Controller
 {
-    public const FILTRES = ['recherche', 'statut', 'fournisseur_id', 'service_id', 'imputation_id', 'exercice_id', 'marche_id', 'du', 'au'];
+    public const FILTRES = ['recherche', 'statut', 'service_fait', 'fournisseur_id', 'service_id', 'imputation_id', 'exercice_id', 'marche_id', 'du', 'au'];
 
     public function index(Request $request): Response
     {
@@ -35,6 +35,7 @@ class FactureController extends Controller
             ->paginate(30)->withQueryString()
             ->through(fn (Facture $facture) => [
                 ...$facture->only('id', 'numero_facture', 'date_facture', 'date_reception', 'montant_ttc', 'n_mandat'),
+                'service_fait' => $facture->serviceFait(),
                 'statut' => $facture->statut->value,
                 'jours' => $facture->statut === StatutFacture::Payee ? null : $facture->joursALEtape(),
                 'fournisseur' => $facture->fournisseur?->only('id', 'code', 'raison_sociale'),
@@ -89,7 +90,7 @@ class FactureController extends Controller
     {
         $facture->load(
             'fournisseur', 'service:id,code,nom', 'imputation:id,code,libelle', 'exercice:id,annee,statut', 'marche:id,type,numero,objet,montant',
-            'lignes', 'etapes', 'piecesJointes.user:id,name', 'bordereaux:id,numero,date_envoi', 'creator:id,name', 'editor:id,name',
+            'lignes', 'etapes', 'piecesJointes.user:id,name', 'bordereaux:id,numero,date_envoi', 'creator:id,name', 'editor:id,name', 'attestePar:id,name',
         );
         $user = $request->user();
 
@@ -101,6 +102,11 @@ class FactureController extends Controller
                 'montant_lettres' => MontantEnLettres::dinars($facture->montant_ttc),
                 'modifiable' => $facture->estModifiable(),
                 'supprimable' => in_array($facture->statut, [StatutFacture::Recue, StatutFacture::Verifiee], true),
+                'service_fait' => [
+                    'fait' => $facture->serviceFait(),
+                    'modifiable' => $facture->statut === StatutFacture::Recue && $facture->exercice->estOuvert(),
+                    'par' => $facture->attestePar?->name,
+                ],
                 'marche' => $facture->marche ? [...$facture->marche->only('id', 'numero', 'objet', 'montant'), 'libelle' => $facture->marche->auditLabel(), 'deja_facture' => $facture->marche->facture($facture->id)] : null,
                 'lignes' => $facture->lignes->map(fn ($ligne) => [...$ligne->only('id', 'designation', 'quantite', 'prix_unitaire', 'taux_tva'), 'montant_ht' => $ligne->montantHt()]),
             ],

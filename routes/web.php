@@ -19,6 +19,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QualiteController;
 use App\Http\Controllers\RappelController;
 use App\Http\Controllers\ReferentielController;
+use App\Http\Controllers\ServiceFaitController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -52,6 +53,9 @@ Route::middleware('auth')->group(function () {
         ->middlewareFor('destroy', 'permission:factures.delete');
     Route::post('/factures/{facture}/circuit', FactureCircuitController::class)->middleware('permission:factures.view')->name('factures.circuit');
     Route::get('/factures/{facture}/fiche-engagement', [FactureDocumentController::class, 'ficheEngagement'])->middleware('permission:factures.view')->name('factures.fiche-engagement');
+    Route::post('/factures/{facture}/service-fait', [ServiceFaitController::class, 'store'])->middleware('permission:factures.attester')->name('factures.service-fait.store');
+    Route::delete('/factures/{facture}/service-fait', [ServiceFaitController::class, 'destroy'])->middleware('permission:factures.attester')->name('factures.service-fait.destroy');
+    Route::get('/factures/{facture}/attestation-service-fait', [ServiceFaitController::class, 'pdf'])->middleware('permission:factures.view')->name('factures.service-fait.pdf');
     Route::post('/factures/{facture}/pieces', [PieceJointeController::class, 'store'])->middleware('permission:factures.update')->name('factures.pieces.store');
     Route::get('/pieces/{piece}', [PieceJointeController::class, 'show'])->middleware('permission:factures.view')->name('pieces.show');
     Route::delete('/pieces/{piece}', [PieceJointeController::class, 'destroy'])->middleware('permission:factures.update')->name('pieces.destroy');

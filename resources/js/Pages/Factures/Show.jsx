@@ -14,6 +14,7 @@ const ETAPES = ['recue', 'verifiee', 'engagee', 'transmise_cf', 'visee', 'mandat
 export default function Show({ facture, actions, budget, historique, rappels }) {
     const can = usePermissions();
     const [action, setAction] = useState(null);
+    const [attestation, setAttestation] = useState(false);
     const destroy = () => { if (window.confirm(`Supprimer la facture ${facture.numero_facture} ? Cette action est définitive.`)) router.delete(route('factures.destroy', facture.id)); };
 
     return (
@@ -30,6 +31,7 @@ export default function Show({ facture, actions, budget, historique, rappels }) 
                 <AuditInfo record={facture} />
 
                 <Circuit facture={facture} actions={actions} onAction={setAction} />
+                <ServiceFait facture={facture} canAttest={can('factures.attester')} onEdit={() => setAttestation(true)} />
 
                 <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
                     <div className="space-y-5">
@@ -82,6 +84,7 @@ export default function Show({ facture, actions, budget, historique, rappels }) 
                     </div>
                 </div>
             </div>
+            {attestation && <ServiceFaitModal facture={facture} onClose={() => setAttestation(false)} />}
             {action && <ActionModal facture={facture} action={action} budget={budget} onClose={() => setAction(null)} />}
         </AuthenticatedLayout>
     );
@@ -129,6 +132,82 @@ function Circuit({ facture, actions, onAction }) {
                 </div>
             )}
         </section>
+    );
+}
+
+function ServiceFait({ facture, canAttest, onEdit }) {
+    const { fait, modifiable, par } = facture.service_fait;
+    const cancel = () => { if (window.confirm("Annuler l'attestation de service fait ?")) router.delete(route('factures.service-fait.destroy', facture.id), { preserveScroll: true }); };
+    const pdf = <a href={route('factures.service-fait.pdf', facture.id)} target="_blank" rel="noreferrer" className="btn-secondary"><Svg>{icons.printer}</Svg>{fait ? "Imprimer l'attestation" : 'Imprimer à faire signer'}</a>;
+
+    return (
+        <section className={`rounded-2xl border p-5 shadow-card ${fait ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/40' : 'border-amber-200 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/40'}`}>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                    <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl text-lg font-bold ${fait ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-white'}`}>{fait ? '✓' : '!'}</span>
+                    <div>
+                        <h2 className="font-semibold text-ink">Attestation de service fait</h2>
+                        {fait ? (
+                            <p className="mt-0.5 text-sm text-ink">
+                                Constaté le <strong>{shortDate(facture.service_fait_le)}</strong> par <strong>{facture.service_fait_signataire}</strong>
+                                <span className="text-muted">{facture.service?.code ? ` · ${facture.service.code}` : ''} · saisie par {par || '—'} le {dateTime(facture.service_fait_at)}</span>
+                            </p>
+                        ) : (
+                            <p className="mt-0.5 text-sm text-amber-900 dark:text-amber-200">
+                                En attente : le service {facture.service?.code ?? 'destinataire'} doit confirmer la livraison ou la prestation. Elle est exigée pour marquer la facture vérifiée.
+                            </p>
+                        )}
+                        {fait && facture.service_fait_observation && <p className="mt-1 whitespace-pre-line text-sm italic text-muted">Observations : {facture.service_fait_observation}</p>}
+                    </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                    {pdf}
+                    {canAttest && !fait && <button type="button" onClick={onEdit} className="btn-primary">Enregistrer l'attestation</button>}
+                    {canAttest && fait && modifiable && <button type="button" onClick={onEdit} className="btn-secondary"><Svg>{icons.pencil}</Svg>Modifier</button>}
+                    {canAttest && fait && modifiable && <button type="button" onClick={cancel} className="btn-secondary text-red-700 dark:text-red-300">Annuler</button>}
+                </div>
+            </div>
+        </section>
+    );
+}
+
+function ServiceFaitModal({ facture, onClose }) {
+    const { data, setData, post, processing, errors } = useForm({
+        service_fait_le: facture.service_fait_le ?? new Date().toISOString().slice(0, 10),
+        service_fait_signataire: facture.service_fait_signataire ?? '',
+        service_fait_observation: facture.service_fait_observation ?? '',
+    });
+    const submit = (event) => { event.preventDefault(); post(route('factures.service-fait.store', facture.id), { preserveScroll: true, onSuccess: onClose }); };
+
+    return (
+        <Modal show onClose={onClose} maxWidth="lg">
+            <form onSubmit={submit} className="space-y-4 p-6">
+                <div>
+                    <h2 className="text-lg font-semibold text-ink">Attestation de service fait</h2>
+                    <p className="mt-1 text-sm text-muted">Facture {facture.numero_facture} · {facture.service ? `${facture.service.code} — ${facture.service.nom}` : 'service non renseigné'}</p>
+                </div>
+                {errors.service_fait && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">{errors.service_fait}</p>}
+                <div className="grid gap-4 sm:grid-cols-[160px_minmax(0,1fr)]">
+                    <label className="block text-sm font-medium text-ink">Constaté le <span className="text-red-500">*</span>
+                        <input type="date" value={data.service_fait_le} max={new Date().toISOString().slice(0, 10)} onChange={(event) => setData('service_fait_le', event.target.value)} className={`mt-1.5 ${inputSmall}`} required />
+                        <InputError message={errors.service_fait_le} className="mt-1" />
+                    </label>
+                    <label className="block text-sm font-medium text-ink">Attesté par (nom et fonction) <span className="text-red-500">*</span>
+                        <input value={data.service_fait_signataire} onChange={(event) => setData('service_fait_signataire', event.target.value)} placeholder="Ex. M. Benali, chef du service" className={`mt-1.5 ${inputSmall}`} autoFocus required />
+                        <InputError message={errors.service_fait_signataire} className="mt-1" />
+                    </label>
+                </div>
+                <label className="block text-sm font-medium text-ink">Réserves ou observations <span className="font-normal text-muted">(facultatif)</span>
+                    <textarea rows={3} value={data.service_fait_observation} onChange={(event) => setData('service_fait_observation', event.target.value)} className={`mt-1.5 ${inputSmall}`} />
+                    <InputError message={errors.service_fait_observation} className="mt-1" />
+                </label>
+                <p className="text-xs text-muted">Pensez à joindre l'attestation signée par le service (scan) dans les pièces jointes.</p>
+                <div className="flex justify-end gap-2">
+                    <button type="button" onClick={onClose} className="btn-secondary">Annuler</button>
+                    <button type="submit" disabled={processing} className="btn-primary">{processing ? 'Enregistrement…' : 'Enregistrer'}</button>
+                </div>
+            </form>
+        </Modal>
     );
 }
 

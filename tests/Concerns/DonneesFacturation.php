@@ -55,6 +55,9 @@ trait DonneesFacturation
             'montant_ht' => 100000,
             'montant_tva' => 19000,
             'montant_ttc' => 119000,
+            // Service fait deja atteste par defaut : les tests du circuit n ont pas a s en soucier.
+            'service_fait_le' => now()->subDays(2)->toDateString(),
+            'service_fait_signataire' => 'Chef du service Pharmacie',
             ...$attributs,
         ]);
         if ($statut !== StatutFacture::Recue) {

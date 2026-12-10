@@ -17,12 +17,13 @@ class Facture extends Model
 
     protected string $auditLabelColumn = 'numero_facture';
 
-    protected array $auditExcept = ['statut_at'];
+    protected array $auditExcept = ['statut_at', 'service_fait_at'];
 
     protected $fillable = [
         'numero_facture', 'fournisseur_id', 'exercice_id', 'service_id', 'imputation_id', 'marche_id',
         'date_facture', 'date_reception', 'n_bon', 'n_journal', 'n_inventaire', 'cfac',
         'n_mandat', 'date_mandat', 'date_paiement', 'montant_ht', 'montant_tva', 'montant_ttc', 'observation',
+        'service_fait_le', 'service_fait_signataire', 'service_fait_observation',
     ];
 
     protected $attributes = ['statut' => 'recue'];
@@ -36,6 +37,8 @@ class Facture extends Model
             'date_reception' => 'date:Y-m-d',
             'date_mandat' => 'date:Y-m-d',
             'date_paiement' => 'date:Y-m-d',
+            'service_fait_le' => 'date:Y-m-d',
+            'service_fait_at' => 'datetime',
             'montant_ht' => 'decimal:2',
             'montant_tva' => 'decimal:2',
             'montant_ttc' => 'decimal:2',
@@ -72,6 +75,17 @@ class Facture extends Model
     public function marche(): BelongsTo
     {
         return $this->belongsTo(Marche::class);
+    }
+
+    /** Utilisateur qui a enregistre l attestation de service fait. */
+    public function attestePar(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'service_fait_par');
+    }
+
+    public function serviceFait(): bool
+    {
+        return $this->service_fait_le !== null;
     }
 
     public function lignes(): HasMany
@@ -140,6 +154,8 @@ class Facture extends Model
                     ->orWhereHas('fournisseur', fn (Builder $query) => $query->where('raison_sociale', 'like', $like)->orWhere('code', 'like', $like)));
             })
             ->when($filtres['statut'] ?? null, fn (Builder $query, $statut) => $query->where('statut', $statut))
+            ->when(($filtres['service_fait'] ?? null) === 'oui', fn (Builder $query) => $query->whereNotNull('service_fait_le'))
+            ->when(($filtres['service_fait'] ?? null) === 'non', fn (Builder $query) => $query->whereNull('service_fait_le'))
             ->when($filtres['fournisseur_id'] ?? null, fn (Builder $query, $id) => $query->where('fournisseur_id', $id))
             ->when($filtres['service_id'] ?? null, fn (Builder $query, $id) => $query->where('service_id', $id))
             ->when($filtres['imputation_id'] ?? null, fn (Builder $query, $id) => $query->where('imputation_id', $id))

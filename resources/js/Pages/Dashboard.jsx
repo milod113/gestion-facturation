@@ -23,8 +23,9 @@ export default function Dashboard({ exercice, exercices, indicateurs, circuit, p
             <div className="space-y-5 px-5 pb-14 pt-7 lg:px-10">
                 <Flash />
 
-                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
                     <Kpi label="En cours de traitement" value={moneyShort(indicateurs.en_cours.montant)} detail={`${formatNumber(indicateurs.en_cours.nombre)} facture(s) non payée(s)`} href={route('factures.index', exerciceParams)} />
+                    <Kpi label="Service fait en attente" value={formatNumber(indicateurs.service_fait_attente)} detail="Factures reçues sans attestation" tone={indicateurs.service_fait_attente ? 'text-amber-700 dark:text-amber-300' : 'text-ink'} href={route('factures.index', { ...exerciceParams, statut: 'recue', service_fait: 'non' })} />
                     <Kpi label="Rejetées par le CF" value={formatNumber(indicateurs.rejetees.nombre)} detail={money(indicateurs.rejetees.montant)} tone={indicateurs.rejetees.nombre ? 'text-red-600' : 'text-ink'} href={route('factures.index', { ...exerciceParams, statut: 'rejetee' })} />
                     <Kpi label="Mandaté sur l'exercice" value={moneyShort(indicateurs.mandate.montant)} detail={`${formatNumber(indicateurs.mandate.nombre)} facture(s)`} tone="text-emerald-700 dark:text-emerald-300" />
                     <Kpi label="Délai moyen réception → mandat" value={indicateurs.delai_moyen !== null ? `${indicateurs.delai_moyen} j` : '—'} detail="Sur les factures mandatées" />

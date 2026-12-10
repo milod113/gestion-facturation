@@ -95,6 +95,7 @@ class FactureDocumentController extends Controller
         $parties = [
             isset($filtres['exercice_id']) ? 'Exercice '.Exercice::query()->whereKey($filtres['exercice_id'])->value('annee') : 'Tous exercices',
             isset($filtres['statut']) ? 'Étape : '.StatutFacture::from($filtres['statut'])->label() : null,
+            isset($filtres['service_fait']) ? ($filtres['service_fait'] === 'oui' ? 'Avec attestation de service fait' : 'Sans attestation de service fait') : null,
             isset($filtres['fournisseur_id']) ? 'Fournisseur : '.Fournisseur::query()->whereKey($filtres['fournisseur_id'])->value('raison_sociale') : null,
             isset($filtres['service_id']) ? 'Service : '.Service::query()->whereKey($filtres['service_id'])->value('code') : null,
             isset($filtres['imputation_id']) ? 'Imputation : '.Imputation::query()->whereKey($filtres['imputation_id'])->value('code') : null,

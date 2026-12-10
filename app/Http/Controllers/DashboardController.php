@@ -36,6 +36,7 @@ class DashboardController extends Controller
             'exercices' => Exercice::query()->orderByDesc('annee')->get(['id', 'annee']),
             'indicateurs' => [
                 'en_cours' => ['nombre' => $nonPayees->sum('nombre'), 'montant' => $nonPayees->sum('montant')],
+                'service_fait_attente' => $base()->where('statut', StatutFacture::Recue->value)->whereNull('service_fait_le')->count(),
                 'rejetees' => $circuit->firstWhere('statut', StatutFacture::Rejetee->value),
                 'mandate' => ['nombre' => $mandatees->sum('nombre'), 'montant' => $mandatees->sum('montant')],
                 'delai_moyen' => $this->delaiMoyen($base()),

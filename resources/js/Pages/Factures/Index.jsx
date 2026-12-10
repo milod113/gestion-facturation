@@ -9,8 +9,9 @@ export default function Index({ factures, filtres, compteurs, total, fournisseur
     const [form, setForm] = useState({
         recherche: filtres.recherche || '', fournisseur_id: filtres.fournisseur_id || '', service_id: filtres.service_id || '',
         imputation_id: filtres.imputation_id || '', exercice_id: filtres.exercice_id ? String(filtres.exercice_id) : 'tous', du: filtres.du || '', au: filtres.au || '',
+        service_fait: filtres.service_fait || '',
     });
-    const [plus, setPlus] = useState(Boolean(filtres.service_id || filtres.imputation_id || filtres.du || filtres.au || filtres.fournisseur_id));
+    const [plus, setPlus] = useState(Boolean(filtres.service_id || filtres.imputation_id || filtres.du || filtres.au || filtres.fournisseur_id || filtres.service_fait));
     const params = (extra = {}) => Object.fromEntries(Object.entries({ ...form, statut: filtres.statut || '', ...extra }).filter(([, value]) => value !== '' && value !== null && value !== undefined));
     const apply = (extra = {}) => router.get(route('factures.index'), params(extra), { preserveState: true, replace: true });
     const submit = (event) => { event.preventDefault(); apply(); };
@@ -46,7 +47,7 @@ export default function Index({ factures, filtres, compteurs, total, fournisseur
                             <button type="submit" className="btn-primary">Rechercher</button>
                         </div>
                         {plus && (
-                            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+                            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
                                 <FournisseurPicker value={form.fournisseur_id} initial={fournisseur} onChange={(id) => setForm({ ...form, fournisseur_id: id })} />
                                 <select value={form.service_id} onChange={(event) => setForm({ ...form, service_id: event.target.value })} className={selectClass} aria-label="Service">
                                     <option value="">Tous services</option>
@@ -55,6 +56,11 @@ export default function Index({ factures, filtres, compteurs, total, fournisseur
                                 <select value={form.imputation_id} onChange={(event) => setForm({ ...form, imputation_id: event.target.value })} className={selectClass} aria-label="Imputation">
                                     <option value="">Toutes imputations</option>
                                     {imputations.map((imputation) => <option key={imputation.id} value={imputation.id}>{imputation.code} — {imputation.libelle}</option>)}
+                                </select>
+                                <select value={form.service_fait} onChange={(event) => setForm({ ...form, service_fait: event.target.value })} className={selectClass} aria-label="Service fait">
+                                    <option value="">Attestation : toutes</option>
+                                    <option value="non">Sans attestation</option>
+                                    <option value="oui">Avec attestation</option>
                                 </select>
                                 <label className="flex items-center gap-2 text-sm text-muted">Du<input type="date" value={form.du} onChange={(event) => setForm({ ...form, du: event.target.value })} className={inputSmall} /></label>
                                 <label className="flex items-center gap-2 text-sm text-muted">au<input type="date" value={form.au} onChange={(event) => setForm({ ...form, au: event.target.value })} className={inputSmall} /></label>
@@ -87,6 +93,7 @@ export default function Index({ factures, filtres, compteurs, total, fournisseur
                                             <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums text-ink">{money(facture.montant_ttc)}</td>
                                             <td className="px-4 py-3">
                                                 <StatutBadge statut={facture.statut} />
+                                                {facture.statut === 'recue' && !facture.service_fait && <p className="mt-1 text-xs font-semibold text-amber-700 dark:text-amber-300">Service fait en attente</p>}
                                                 {facture.jours !== null && facture.jours >= 30 && <p className="mt-1 text-xs font-semibold text-amber-700 dark:text-amber-300">depuis {facture.jours} j</p>}
                                             </td>
                                         </tr>

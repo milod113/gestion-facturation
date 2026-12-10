@@ -14,19 +14,19 @@ class RolesAndPermissionsSeeder extends Seeder
     public const ROLES = [
         'Agent de saisie' => [
             'dashboard.view',
-            'factures.view', 'factures.create', 'factures.update',
+            'factures.view', 'factures.create', 'factures.update', 'factures.attester',
             'fournisseurs.view', 'fournisseurs.create', 'fournisseurs.update',
             'marches.view', 'budget.view', 'bordereaux.view',
         ],
         'Contrôleur' => [
             'dashboard.view',
-            'factures.view', 'factures.update', 'factures.verifier',
+            'factures.view', 'factures.update', 'factures.attester', 'factures.verifier',
             'fournisseurs.view', 'fournisseurs.update',
             'marches.view', 'budget.view', 'bordereaux.view',
         ],
         'Comptable' => [
             'dashboard.view',
-            'factures.view', 'factures.create', 'factures.update', 'factures.verifier',
+            'factures.view', 'factures.create', 'factures.update', 'factures.attester', 'factures.verifier',
             'factures.engager', 'factures.viser', 'factures.mandater',
             'fournisseurs.view', 'fournisseurs.create', 'fournisseurs.update',
             'marches.view', 'marches.create', 'marches.update',
@@ -40,7 +40,7 @@ class RolesAndPermissionsSeeder extends Seeder
     public const PERMISSIONS = [
         'dashboard.view',
         'factures.view', 'factures.create', 'factures.update', 'factures.delete',
-        'factures.verifier', 'factures.engager', 'factures.viser', 'factures.mandater',
+        'factures.attester', 'factures.verifier', 'factures.engager', 'factures.viser', 'factures.mandater',
         'fournisseurs.view', 'fournisseurs.create', 'fournisseurs.update', 'fournisseurs.delete',
         'marches.view', 'marches.create', 'marches.update', 'marches.delete',
         'budget.view', 'budget.manage',
