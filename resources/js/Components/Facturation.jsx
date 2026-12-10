@@ -32,7 +32,7 @@ export const DOTS = { slate: 'bg-slate-400', sky: 'bg-sky-500', violet: 'bg-viol
 
 export function StatutBadge({ statut, className = '' }) {
     const info = STATUTS[statut] ?? { label: statut, tone: 'slate' };
-    return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${TONES[info.tone]} ${className}`}><span className={`h-1.5 w-1.5 rounded-full ${DOTS[info.tone]}`} />{info.label}</span>;
+    return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${TONES[info.tone]} ${className}`}><span className={`h-1.5 w-1.5 rounded-full ${DOTS[info.tone]} shadow-[0_0_0_3px_rgb(255_255_255/.6)] dark:shadow-none`} />{info.label}</span>;
 }
 
 const moneyFormat = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -81,18 +81,26 @@ export function Flash() {
     const { flash = {}, errors = {} } = usePage().props;
     const error = flash.error || errors.circuit;
     return <>
-        {flash.success && <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-sm font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">{flash.success}</div>}
-        {error && <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-5 py-3.5 text-sm font-semibold text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">{error}</div>}
+        {flash.success && (
+            <div className="flex animate-slide-down items-center gap-3 rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-surface px-5 py-3.5 text-sm font-semibold text-emerald-800 shadow-card dark:border-emerald-800/70 dark:from-emerald-950 dark:to-surface dark:text-emerald-200">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-500 text-white shadow-[0_0_0_4px_rgb(16_185_129/.15)]"><Svg className="h-4 w-4">{icons.check}</Svg></span>{flash.success}
+            </div>
+        )}
+        {error && (
+            <div role="alert" className="flex animate-slide-down items-center gap-3 rounded-2xl border border-red-200 bg-gradient-to-r from-red-50 to-surface px-5 py-3.5 text-sm font-semibold text-red-800 shadow-card dark:border-red-800/70 dark:from-red-950 dark:to-surface dark:text-red-200">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-red-500 font-display text-sm font-extrabold text-white shadow-[0_0_0_4px_rgb(239_68_68/.15)]">!</span>{error}
+            </div>
+        )}
     </>;
 }
 
 export function Card({ title, subtitle, actions, children, padded = true, className = '' }) {
     return (
-        <section className={`overflow-hidden rounded-2xl border border-line bg-surface shadow-card ${className}`}>
+        <section className={`surface-card overflow-hidden ${className}`}>
             {(title || actions) && (
-                <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+                <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line/80 bg-gradient-to-b from-subtle/50 to-transparent px-5 py-4">
                     <div className="min-w-0">
-                        {title && <h2 className="text-base font-semibold text-ink">{title}</h2>}
+                        {title && <h2 className="text-base font-bold text-ink">{title}</h2>}
                         {subtitle && <p className="mt-0.5 text-xs text-muted">{subtitle}</p>}
                     </div>
                     {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -105,21 +113,47 @@ export function Card({ title, subtitle, actions, children, padded = true, classN
 
 export function Stat({ label, value, detail, tone = 'text-ink', href }) {
     const content = <>
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted">{label}</p>
-        <p className={`mt-2 text-2xl font-bold tabular-nums ${tone}`}>{value}</p>
+        <p className="text-[11px] font-bold uppercase tracking-[.14em] text-muted">{label}</p>
+        <p className={`mt-2 font-display text-2xl font-extrabold tabular-nums ${tone}`}>{value}</p>
         {detail && <p className="mt-1 text-xs text-muted">{detail}</p>}
     </>;
-    const className = 'block rounded-2xl border border-line bg-surface p-5 shadow-card transition';
-    return href ? <Link href={href} className={`${className} hover:border-brand-300 hover:shadow-md`}>{content}</Link> : <div className={className}>{content}</div>;
+    const className = 'surface-card block p-5';
+    return href ? <Link href={href} className={`${className} lift`}>{content}</Link> : <div className={className}>{content}</div>;
+}
+
+/** Compte de 0 jusqu'a la valeur (une fois, a l'affichage), avec une fin qui ralentit. */
+export function useCountUp(target, duration = 1100) {
+    const [value, setValue] = useState(0);
+    useEffect(() => {
+        const to = Number(target) || 0;
+        if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setValue(to); return undefined; }
+        let frame;
+        const start = performance.now();
+        const tick = (now) => {
+            const progress = Math.min(1, (now - start) / duration);
+            setValue(to * (1 - (1 - progress) ** 4));
+            if (progress < 1) frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(frame);
+    }, [target, duration]);
+    return value;
+}
+
+/** Nombre anime : format(valeur) est applique a chaque image (formatNumber, moneyShort...). */
+export function AnimatedNumber({ value, format = formatNumber, duration }) {
+    const current = useCountUp(value, duration);
+    return <>{format(Number.isInteger(Number(value)) && format === formatNumber ? Math.round(current) : current)}</>;
 }
 
 export function Empty({ title, children, action }) {
     return (
         <div className="px-6 py-14 text-center">
-            <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-subtle text-muted">
-                <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="1.8"><path strokeLinecap="round" strokeLinejoin="round" d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z M9 8h6M9 12h6" /></svg>
+            <span className="relative mx-auto grid h-16 w-16 animate-float place-items-center rounded-3xl bg-gradient-to-br from-brand-50 to-subtle text-brand-600 shadow-card ring-1 ring-line dark:from-brand-500/15 dark:to-subtle dark:text-brand-300">
+                <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-gold-400 shadow-glow" />
+                <svg className="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="1.7"><path strokeLinecap="round" strokeLinejoin="round" d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z M9 8h6M9 12h6" /></svg>
             </span>
-            <p className="mt-4 text-base font-semibold text-ink">{title}</p>
+            <p className="mt-5 font-display text-base font-bold text-ink">{title}</p>
             {children && <p className="mt-1 text-sm text-muted">{children}</p>}
             {action && <div className="mt-5 flex justify-center">{action}</div>}
         </div>
@@ -134,7 +168,7 @@ export function Pagination({ page, label = 'éléments' }) {
             <div className="flex flex-wrap gap-1.5">
                 {page.links.map((link, index) => (
                     <Link key={`${link.label}-${index}`} href={link.url || '#'} preserveScroll preserveState
-                        className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${link.active ? 'bg-brand-700 text-white dark:bg-brand-600' : link.url ? 'bg-surface text-ink ring-1 ring-line hover:bg-subtle' : 'pointer-events-none text-muted/50'}`}
+                        className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${link.active ? 'bg-gradient-to-b from-brand-600 to-brand-800 text-white shadow-brand' : link.url ? 'bg-surface text-ink ring-1 ring-line hover:-translate-y-px hover:ring-brand-300' : 'pointer-events-none text-muted/50'}`}
                         dangerouslySetInnerHTML={{ __html: link.label }} />
                 ))}
             </div>
@@ -284,10 +318,19 @@ function QuickFournisseur({ initial, onClose, onCreated }) {
 }
 
 /** Barre de progression d'un credit ou d'un marche (rouge au-dela de 90 %). */
+/** Barre de progression qui se remplit a l'affichage. */
 export function Progress({ value }) {
     const percent = Math.max(0, Math.min(Number(value) || 0, 100));
-    const tone = value >= 100 ? 'bg-red-500' : value >= 90 ? 'bg-amber-500' : 'bg-brand-500';
-    return <div className="h-2 w-full overflow-hidden rounded-full bg-subtle"><div className={`h-full rounded-full ${tone}`} style={{ width: `${percent}%` }} /></div>;
+    const tone = value >= 100 ? 'from-red-400 to-red-600' : value >= 90 ? 'from-amber-300 to-amber-500' : 'from-brand-400 to-brand-700 dark:from-brand-400 dark:to-brand-500';
+    const [shown, setShown] = useState(0);
+    useEffect(() => { const frame = requestAnimationFrame(() => setShown(percent)); return () => cancelAnimationFrame(frame); }, [percent]);
+    return (
+        <div className="h-2 w-full overflow-hidden rounded-full bg-subtle ring-1 ring-inset ring-line/60">
+            <div className={`relative h-full overflow-hidden rounded-full bg-gradient-to-r ${tone} transition-[width] duration-[1100ms] ease-out`} style={{ width: `${shown}%` }}>
+                <span className="absolute inset-0 animate-shimmer bg-[linear-gradient(90deg,transparent,rgb(255_255_255/.35),transparent)] bg-[length:200%_100%]" />
+            </div>
+        </div>
+    );
 }
 
 export function Svg({ className = 'h-4 w-4', children }) {
@@ -303,4 +346,13 @@ export const icons = {
     trash: <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />,
     paperclip: <path d="m21 11-9 9a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8" />,
     back: <path d="m15 18-6-6 6-6" />,
+    check: <path d="m5 12 5 5 9-10" />,
+    clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+    wallet: <><path d="M3 7a2 2 0 0 1 2-2h13v4" /><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2Z" /><circle cx="16" cy="14.5" r="1.2" /></>,
+    alert: <><path d="M12 3 2 20h20L12 3Z" /><path d="M12 10v4M12 17h.01" /></>,
+    stamp: <><path d="M9 3h6l-1 7h-4L9 3Z" /><path d="M5 14h14v4H5zM7 21h10" /></>,
+    send: <><path d="m22 2-7 20-4-9-9-4 20-7Z" /><path d="M22 2 11 13" /></>,
+    receipt: <><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" /><path d="M9 8h6M9 12h6" /></>,
+    sparkle: <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" />,
+    arrow: <path d="M5 12h14m-5-5 5 5-5 5" />,
 };

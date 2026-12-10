@@ -1,12 +1,18 @@
 export default function PageHeader({ eyebrow, title, description, actions }) {
     return (
-        <div className="flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="relative flex animate-fade-up flex-col gap-4 pb-6 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
-                {eyebrow && <p className="text-xs font-semibold uppercase tracking-wider text-gold-500 dark:text-gold-400">{eyebrow}</p>}
-                <h1 className="mt-1.5 break-words text-2xl font-semibold tracking-tight text-ink sm:text-[1.75rem]">{title}</h1>
-                {description && <p className="mt-1.5 text-sm text-muted">{description}</p>}
+                {eyebrow && (
+                    <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.18em] text-gold-500 dark:text-gold-300">
+                        <span className="h-px w-6 bg-gradient-to-r from-gold-400 to-transparent" />{eyebrow}
+                    </p>
+                )}
+                <h1 className="mt-2 break-words text-[1.7rem] font-extrabold leading-tight text-ink sm:text-[2rem]">{title}</h1>
+                {description && <p className="mt-1.5 max-w-2xl text-sm text-muted">{description}</p>}
             </div>
             {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+            {/* Filet bleu nuit vers or sous l'en-tete */}
+            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-brand-500/40 via-gold-400/50 to-transparent" />
         </div>
     );
 }

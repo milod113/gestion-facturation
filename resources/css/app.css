@@ -4,7 +4,7 @@
 
 @layer base {
     :root {
-        --canvas: 246 248 251;
+        --canvas: 244 246 251;
         --surface: 255 255 255;
         --subtle: 239 243 248;
         --line: 223 229 239;
@@ -22,21 +22,38 @@
         color-scheme: dark;
     }
     body { background: rgb(var(--canvas)); color: rgb(var(--ink)); font-feature-settings: 'cv11', 'ss01'; }
+    h1, h2, h3 { font-family: theme('fontFamily.display'); letter-spacing: -0.015em; }
+    ::selection { background: rgb(212 167 44 / 0.28); }
+
+    /* Fond de l'application : halos bleu nuit et or, tres discrets, fixes au defilement. */
+    .app-backdrop {
+        background:
+            radial-gradient(900px 520px at 100% -10%, rgb(61 96 168 / 0.13), transparent 60%),
+            radial-gradient(700px 420px at 0% 0%, rgb(212 167 44 / 0.08), transparent 55%),
+            radial-gradient(800px 600px at 50% 120%, rgb(33 58 114 / 0.07), transparent 60%);
+    }
+    .dark .app-backdrop {
+        background:
+            radial-gradient(900px 520px at 100% -10%, rgb(61 96 168 / 0.22), transparent 60%),
+            radial-gradient(700px 420px at 0% 0%, rgb(212 167 44 / 0.07), transparent 55%),
+            radial-gradient(800px 600px at 50% 120%, rgb(33 58 114 / 0.25), transparent 60%);
+    }
+    tbody tr { transition: background-color .15s ease; }
     table { font-variant-numeric: tabular-nums; }
 
     /* Scrollbars */
     * { scrollbar-width: thin; scrollbar-color: rgb(var(--line)) transparent; }
 
     /* Dark-mode mapping for pages that still use hard-coded light hex colors */
-    .dark [class*="bg-white"], .dark [class*="bg-[#eaedf4]"], .dark [class*="bg-[#f0f3f9]"], .dark [class*="bg-[#f6f8fb]"], .dark [class*="bg-[#fefcfa]"], .dark [class*="bg-[#eef3fb]"], .dark [class~="bg-emerald-50"] { background-color: rgb(var(--surface)) !important; }
+    .dark [class*="bg-white"]:not([class*="bg-white/"]), .dark [class*="bg-[#eaedf4]"], .dark [class*="bg-[#f0f3f9]"], .dark [class*="bg-[#f6f8fb]"], .dark [class*="bg-[#fefcfa]"], .dark [class*="bg-[#eef3fb]"], .dark [class~="bg-emerald-50"] { background-color: rgb(var(--surface)) !important; }
     .dark [class*="border-[#cdd6e9]"], .dark [class*="border-[#d6ddeb]"], .dark [class*="border-emerald-"], .dark [class*="border-gray-"] { border-color: rgb(var(--line)) !important; }
     .dark [class*="divide-[#e3e8f1]"] > * + *, .dark [class*="divide-[#eaedf4]"] > * + * { border-color: rgb(var(--line)) !important; }
     .dark [class*="text-[#1a2334]"], .dark [class*="text-[#36558a]"], .dark [class*="text-[#1f283a]"], .dark [class*="text-[#232c3e]"], .dark [class*="text-[#283144]"], .dark [class*="text-[#0c162f]"], .dark [class*="text-[#313c51]"], .dark [class*="text-[#353f53]"], .dark [class*="text-[#213a72]"], .dark [class*="text-gray-"] { color: rgb(var(--ink)) !important; }
     .dark [class*="text-[#525967]"], .dark [class*="text-[#5a616e]"], .dark [class*="text-[#5c6371]"], .dark [class*="text-[#73511c]"], .dark [class*="text-[#626976]"], .dark [class*="text-[#717681]"], .dark [class*="text-[#787d87]"], .dark [class*="text-[#818690]"], .dark [class*="text-[#838891]"], .dark [class*="text-[#898f9b]"] { color: rgb(var(--muted)) !important; }
     .dark [class*="text-[#213a72]"] { color: #5d7fc2 !important; }
-    .dark input, .dark select, .dark textarea { background: rgb(var(--canvas)) !important; border-color: rgb(var(--line)) !important; color: rgb(var(--ink)) !important; }
-    .dark button[class*="bg-white"], .dark a[class*="bg-white"] { background-color: #e7ebf0 !important; color: #161a21 !important; }
-    .dark button[class*="bg-white"] *, .dark a[class*="bg-white"] * { color: #161a21 !important; }
+    .dark input:not(.input-glass), .dark select:not(.input-glass), .dark textarea:not(.input-glass) { background: rgb(var(--canvas)) !important; border-color: rgb(var(--line)) !important; color: rgb(var(--ink)) !important; }
+    .dark button[class*="bg-white"]:not([class*="bg-white/"]), .dark a[class*="bg-white"]:not([class*="bg-white/"]) { background-color: #e7ebf0 !important; color: #161a21 !important; }
+    .dark button[class*="bg-white"]:not([class*="bg-white/"]) *, .dark a[class*="bg-white"]:not([class*="bg-white/"]) * { color: #161a21 !important; }
     .dark a[class*="bg-[#d9e3f4]"], .dark button[class*="bg-[#d9e3f4]"], .dark a[class*="bg-[#eef2f9]"], .dark button[class*="bg-[#eef2f9]"] { color: #1a2233 !important; }
     .dark a[class*="bg-[#d9e3f4]"] *, .dark button[class*="bg-[#d9e3f4]"] *, .dark a[class*="bg-[#eef2f9]"] *, .dark button[class*="bg-[#eef2f9]"] * { color: inherit !important; }
     .dark [class*="shadow"] { --tw-shadow-color: rgba(0, 0, 0, .35); }
@@ -44,7 +61,43 @@
 
 @layer components {
     /* Buttons used by page headers and toolbars */
-    .btn { @apply inline-flex w-fit items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:opacity-60; }
-    .btn-primary { @apply btn bg-brand-700 text-white shadow-sm hover:bg-brand-800 dark:bg-brand-600 dark:hover:bg-brand-500; }
-    .btn-secondary { @apply btn border border-line bg-surface text-ink shadow-sm hover:bg-subtle; }
+    .btn { @apply relative isolate inline-flex w-fit items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-400/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas active:scale-[.98] disabled:pointer-events-none disabled:opacity-60; }
+    .btn-primary { @apply btn bg-gradient-to-b from-brand-600 to-brand-800 text-white shadow-brand hover:-translate-y-px hover:from-brand-500 hover:to-brand-700 dark:from-brand-500 dark:to-brand-700; }
+    /* Reflet qui traverse le bouton principal au survol. */
+    .btn-primary::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / .22) 50%, transparent 65%); transform: translateX(-120%); transition: transform .7s ease; }
+    .btn-primary:hover::after { transform: translateX(120%); }
+    .btn-secondary { @apply btn border border-line bg-surface/90 text-ink shadow-sm backdrop-blur hover:-translate-y-px hover:border-brand-200 hover:bg-surface hover:shadow-card dark:hover:border-brand-500/40; }
+    .btn-gold { @apply btn bg-gradient-to-b from-gold-300 to-gold-500 text-brand-950 shadow-glow hover:-translate-y-px hover:from-gold-200 hover:to-gold-400; }
+
+    /* Cartes : surface legerement translucide, qui se souleve au survol quand elle est cliquable. */
+    .surface-card { @apply rounded-2xl border border-line/80 bg-surface/95 shadow-card backdrop-blur-sm; }
+    .lift { @apply transition duration-300 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lift dark:hover:border-brand-500/40; }
+
+    /* Les enfants apparaissent l'un apres l'autre. */
+    .stagger > * { animation: fade-up .6s cubic-bezier(.22, 1, .36, 1) both; }
+    .stagger > *:nth-child(1) { animation-delay: .02s; }
+    .stagger > *:nth-child(2) { animation-delay: .07s; }
+    .stagger > *:nth-child(3) { animation-delay: .12s; }
+    .stagger > *:nth-child(4) { animation-delay: .17s; }
+    .stagger > *:nth-child(5) { animation-delay: .22s; }
+    .stagger > *:nth-child(6) { animation-delay: .27s; }
+    .stagger > *:nth-child(7) { animation-delay: .32s; }
+    .stagger > *:nth-child(8) { animation-delay: .37s; }
+    .stagger > *:nth-child(n+9) { animation-delay: .42s; }
+
+    /* Squelette de chargement. */
+    .skeleton { @apply rounded-lg bg-subtle; background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / .55), transparent); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; }
+    .dark .skeleton { background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / .06), transparent); }
+
+    /* Texte en degrade or, pour les chiffres mis en avant. */
+    .text-gold-gradient { background: linear-gradient(100deg, #f3e0a3, #d4a72c 45%, #e8c96b); -webkit-background-clip: text; background-clip: text; color: transparent; }
 }
+
+/* Respecte le reglage « reduire les animations » du systeme. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Definies ici aussi : utilisees par .stagger et .skeleton meme si aucune classe animate-* ne les reference. */
+@keyframes fade-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }

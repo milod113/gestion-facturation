@@ -5,25 +5,42 @@ export default function AuthShell({ children }) {
     return (
         <GuestLayout fullWidth>
             <div className="grid min-h-screen lg:grid-cols-[1.05fr_.95fr]">
-                <section className="relative hidden overflow-hidden bg-gradient-to-br from-[#192d5a] via-[#132246] to-[#0c162f] p-12 text-white lg:flex lg:flex-col lg:justify-between">
-                    <div className="absolute -right-28 -top-24 h-96 w-96 rounded-full border-[52px] border-[#d4a72c]/30" />
-                    <div className="relative flex items-center gap-5">
-                        <img src="/Logo%20CHU.jpg" alt="Logo CHU Tlemcen" className="h-20 w-20 rounded-2xl bg-white object-contain p-1 shadow-xl" />
+                <section className="relative hidden overflow-hidden bg-gradient-to-br from-brand-700 via-brand-900 to-brand-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+                    {/* Decor anime : halos qui derivent, anneau or, trame */}
+                    <div aria-hidden="true" className="absolute -left-24 top-1/3 h-96 w-96 animate-drift rounded-full bg-brand-400/30 blur-3xl" />
+                    <div aria-hidden="true" className="absolute -bottom-24 right-10 h-80 w-80 animate-drift rounded-full bg-gold-400/20 blur-3xl [animation-delay:-7s]" />
+                    <div aria-hidden="true" className="absolute -right-28 -top-24 h-96 w-96 animate-float rounded-full border-[52px] border-gold-400/25" />
+                    <div aria-hidden="true" className="absolute inset-0 opacity-[.06] [background-image:linear-gradient(rgb(255_255_255)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255)_1px,transparent_1px)] [background-size:40px_40px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
+
+                    <div className="relative flex animate-fade-up items-center gap-5">
+                        <span className="relative">
+                            <span className="absolute -inset-1 rounded-[1.35rem] bg-gradient-to-br from-gold-200 to-gold-500 opacity-80 blur-sm" />
+                            <img src="/Logo%20CHU.jpg" alt="Logo CHU Tlemcen" className="relative h-20 w-20 rounded-2xl bg-white object-contain p-1 shadow-xl" />
+                        </span>
                         <div>
                             <p className="text-lg font-bold">Centre Hospitalo-Universitaire Tlemcen</p>
                             <p className="mt-1 text-sm text-brand-100/75">Direction des finances et de la comptabilité</p>
                             <p className="text-sm text-[#e8c96b]">Bureau de la facturation</p>
                         </div>
                     </div>
-                    <div className="relative max-w-lg">
-                        <p className="text-xs font-bold uppercase tracking-[.22em] text-[#e8c96b]">Espace sécurisé</p>
-                        <h1 className="mt-5 text-5xl font-bold leading-tight">Suivi des factures fournisseurs.</h1>
+                    <div className="relative max-w-lg animate-fade-up [animation-delay:.15s]">
+                        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.22em] text-gold-300"><span className="h-px w-8 bg-gold-300/70" />Espace sécurisé</p>
+                        <h1 className="mt-5 text-5xl font-extrabold leading-[1.08]">Suivi des factures <span className="text-gold-gradient">fournisseurs</span>.</h1>
                         <p className="mt-6 text-base leading-7 text-brand-100/75">De la réception au paiement : engagement, contrôle financier, mandatement et budget.</p>
+                        {/* Etapes du circuit, en verre depoli */}
+                        <div className="mt-9 flex flex-wrap gap-2">
+                            {['Réception', 'Service fait', 'Engagement', 'Visa du CF', 'Mandat', 'Paiement'].map((etape, index) => (
+                                <span key={etape} className="inline-flex animate-fade-up items-center gap-2 rounded-full border border-white/10 bg-white/[.07] px-3.5 py-1.5 text-xs font-semibold text-brand-50 backdrop-blur" style={{ animationDelay: `${0.3 + index * 0.08}s` }}>
+                                    <span className="grid h-4 w-4 place-items-center rounded-full bg-gold-400 font-display text-[9px] font-extrabold text-brand-950">{index + 1}</span>{etape}
+                                </span>
+                            ))}
+                        </div>
                     </div>
-                    <p className="relative text-xs text-brand-100/75">Accès réservé aux utilisateurs autorisés.</p>
+                    <p className="relative text-xs text-brand-100/60">Accès réservé aux utilisateurs autorisés.</p>
                 </section>
-                <section className="flex items-center justify-center bg-[#f0f3f9] px-5 py-16 dark:bg-[#111318] sm:px-10">
-                    <div className="w-full max-w-md">
+                <section className="relative flex items-center justify-center overflow-hidden bg-canvas px-5 py-16 sm:px-10">
+                    <div aria-hidden="true" className="app-backdrop pointer-events-none absolute inset-0" />
+                    <div className="relative w-full max-w-md animate-fade-up rounded-3xl border border-line/70 bg-surface/80 p-7 shadow-lift backdrop-blur-xl sm:p-9">
                         <div className="lg:hidden">
                             <img src="/Logo%20CHU.jpg" alt="Logo CHU Tlemcen" className="mx-auto h-24 w-24 rounded-2xl bg-white object-contain p-1 shadow-lg" />
                             <p className="mt-5 text-center text-sm font-bold text-[#213a72]">CHU Tlemcen</p>
@@ -54,11 +71,11 @@ export default function AuthShell({ children }) {
 }
 
 export const inputClass = 'mt-2 block w-full rounded-xl border-[#cdd6e9] bg-white px-4 py-3 text-sm focus:border-brand-600 focus:ring-brand-600 dark:focus:border-brand-400 dark:focus:ring-brand-400';
-export const buttonClass = 'w-full rounded-xl bg-[#213a72] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[#192d5a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 dark:focus-visible:ring-brand-400 dark:focus-visible:ring-offset-[#111318]';
+export const buttonClass = 'btn-primary w-full py-3.5 font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 dark:focus-visible:ring-brand-400 dark:focus-visible:ring-offset-[#111318]';
 
 export function AuthIcon({ children }) {
     return (
-        <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[#d9e3f4] text-[#213a72] dark:bg-brand-950 dark:text-brand-300">
+        <span className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-brand-600 to-brand-900 text-gold-300 shadow-brand ring-1 ring-gold-400/30">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-7 w-7" aria-hidden="true">{children}</svg>
         </span>
     );

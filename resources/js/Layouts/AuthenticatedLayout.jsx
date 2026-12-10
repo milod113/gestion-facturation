@@ -66,7 +66,7 @@ const writeStorage = (key, value) => {
 };
 
 export default function AuthenticatedLayout({ header, children }) {
-    const user = usePage().props.auth.user;
+    const { url, props: { auth: { user } } } = usePage();
     const isAdministrator = user.roles?.includes('Administrateur');
     const visibleNavigationGroups = [...navigationGroups, ...(isAdministrator ? [adminNavigationGroup] : []), helpNavigationGroup]
         .map((group) => ({ ...group, items: group.items.filter((item) => (!item.adminOnly || isAdministrator) && (!item.permission || user.permissions?.includes(item.permission))) }))
@@ -88,38 +88,46 @@ export default function AuthenticatedLayout({ header, children }) {
 
     return (
         <div className="min-h-screen bg-canvas font-sans text-ink">
+            <div aria-hidden="true" className="app-backdrop pointer-events-none fixed inset-0" />
             {sidebarOpen && (
                 <button
                     type="button"
                     aria-label="Fermer le menu"
                     onClick={() => setSidebarOpen(false)}
-                    className="fixed inset-0 z-30 bg-brand-900/40 backdrop-blur-sm lg:hidden"
+                    className="fixed inset-0 z-30 animate-fade-in bg-brand-950/50 backdrop-blur-sm lg:hidden"
                 />
             )}
 
             <aside
-                className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-line bg-surface transition-[width,transform] duration-300 lg:translate-x-0 ${collapsed ? 'lg:w-[76px]' : 'lg:w-72'} ${sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}`}
+                className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col overflow-hidden border-r border-white/5 bg-gradient-to-b from-brand-900 via-brand-950 to-[#070d1d] text-white transition-[width,transform] duration-300 ease-out lg:translate-x-0 ${collapsed ? 'lg:w-[76px]' : 'lg:w-72'} ${sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}`}
             >
-                <div className={`flex h-16 shrink-0 items-center gap-3 border-b border-line px-5 ${collapsed ? 'lg:justify-center lg:px-0' : ''}`}>
-                    <img src="/Logo%20CHU.jpg" alt="Logo CHU Tlemcen" className="h-9 w-9 shrink-0 rounded-xl bg-[#fff] object-contain p-0.5 ring-1 ring-line" />
+                {/* Halos decoratifs du menu */}
+                <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 animate-drift rounded-full bg-brand-500/25 blur-3xl" />
+                <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -left-20 h-72 w-72 rounded-full bg-gold-400/10 blur-3xl" />
+
+                <div className={`relative flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-5 ${collapsed ? 'lg:justify-center lg:px-0' : ''}`}>
+                    <span className="relative shrink-0">
+                        <span className="absolute -inset-0.5 rounded-xl bg-gradient-to-br from-gold-300 to-gold-500 opacity-80 blur-[2px]" />
+                        <img src="/Logo%20CHU.jpg" alt="Logo CHU Tlemcen" className="relative h-9 w-9 rounded-xl bg-[#fff] object-contain p-0.5" />
+                    </span>
                     <div className={`min-w-0 flex-1 ${collapsed ? 'lg:hidden' : ''}`}>
-                        <p className="truncate text-sm font-semibold text-ink">CHU Tlemcen</p>
-                        <p className="truncate text-xs text-muted">Facturation</p>
+                        <p className="truncate font-display text-sm font-bold tracking-tight text-white">CHU Tlemcen</p>
+                        <p className="truncate text-xs font-medium text-gold-300/90">G-Facturation</p>
                     </div>
                     <button
                         type="button"
                         onClick={() => setSidebarOpen(false)}
-                        className="grid h-8 w-8 place-items-center rounded-lg text-muted transition hover:bg-subtle hover:text-ink lg:hidden"
+                        className="grid h-8 w-8 place-items-center rounded-lg text-brand-100/70 transition hover:bg-white/10 hover:text-white lg:hidden"
                         aria-label="Fermer le menu"
                     >
                         <Icon name="close" />
                     </button>
                 </div>
 
-                <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-5">
+                <nav className="relative min-h-0 flex-1 overflow-y-auto px-3 py-5 [scrollbar-color:rgb(255_255_255/.15)_transparent]">
                     {visibleNavigationGroups.map((group) => (
                         <div key={group.label} className="mb-6 last:mb-0">
-                            <p className={`mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted/80 ${collapsed ? 'lg:sr-only' : ''}`}>
+                            <p className={`mb-2 px-3 text-[10.5px] font-bold uppercase tracking-[.16em] text-gold-300/60 ${collapsed ? 'lg:sr-only' : ''}`}>
                                 {group.label}
                             </p>
                             <div className="space-y-0.5">
@@ -131,11 +139,11 @@ export default function AuthenticatedLayout({ header, children }) {
                     ))}
                 </nav>
 
-                <div className="hidden shrink-0 border-t border-line p-3 lg:block">
+                <div className="relative hidden shrink-0 border-t border-white/10 p-3 lg:block">
                     <button
                         type="button"
                         onClick={() => setCollapsed((value) => !value)}
-                        className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-muted transition hover:bg-subtle hover:text-ink ${collapsed ? 'justify-center' : ''}`}
+                        className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-brand-100/60 transition hover:bg-white/5 hover:text-white ${collapsed ? 'justify-center' : ''}`}
                         aria-label={collapsed ? 'Deplier le menu' : 'Replier le menu'}
                         title={collapsed ? 'Deplier le menu' : 'Replier le menu'}
                     >
@@ -145,8 +153,8 @@ export default function AuthenticatedLayout({ header, children }) {
                 </div>
             </aside>
 
-            <div className={`min-h-screen transition-[padding] duration-300 ${collapsed ? 'lg:pl-[76px]' : 'lg:pl-72'}`}>
-                <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-canvas/80 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+            <div className={`relative min-h-screen transition-[padding] duration-300 ${collapsed ? 'lg:pl-[76px]' : 'lg:pl-72'}`}>
+                <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line/70 bg-canvas/70 px-4 backdrop-blur-xl backdrop-saturate-150 sm:px-6 lg:px-8">
                     <button
                         type="button"
                         onClick={() => setSidebarOpen(true)}
@@ -207,7 +215,8 @@ export default function AuthenticatedLayout({ header, children }) {
                     </div>
                 </header>
 
-                <div className="mx-auto max-w-[1600px]">
+                {/* La cle change a chaque page : le contenu rejoue son animation d'entree. */}
+                <div key={url.split('?')[0]} className="mx-auto max-w-[1600px] animate-fade-in">
                     {header && <div className="px-5 pt-8 lg:px-10">{header}</div>}
                     <main>{children}</main>
                 </div>
@@ -229,14 +238,14 @@ function NavigationItem({ item, collapsed, closeSidebar }) {
             onClick={closeSidebar}
             title={collapsed ? item.label : item.description}
             aria-current={active ? 'page' : undefined}
-            className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${collapsed ? 'lg:justify-center lg:px-0' : ''} ${active ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-200' : 'text-muted hover:bg-subtle hover:text-ink'}`}
+            className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition duration-200 ${collapsed ? 'lg:justify-center lg:px-0' : ''} ${active ? 'bg-gradient-to-r from-white/[.14] to-white/[.04] text-white shadow-[inset_0_1px_0_rgb(255_255_255/.08)] ring-1 ring-white/10' : 'text-brand-100/70 hover:translate-x-0.5 hover:bg-white/[.06] hover:text-white'}`}
         >
-            {active && <span className="absolute inset-y-2 -left-3 w-1 rounded-r-full bg-gold-400" />}
-            <span className={active ? 'text-brand-600 dark:text-brand-300' : 'text-muted group-hover:text-ink'}>
+            {active && <span className="absolute inset-y-2 -left-3 w-1 rounded-r-full bg-gradient-to-b from-gold-300 to-gold-500 shadow-[0_0_12px_rgb(212_167_44/.8)]" />}
+            <span className={`transition ${active ? 'text-gold-300 drop-shadow-[0_0_6px_rgb(232_201_107/.55)]' : 'text-brand-200/60 group-hover:text-gold-200'}`}>
                 <Icon name={item.icon} />
             </span>
             <span className={`truncate ${collapsed ? 'lg:hidden' : ''}`}>{item.label}</span>
-            {badge > 0 && <span className={`ml-auto grid h-5 min-w-[20px] place-items-center rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white ${collapsed ? 'lg:absolute lg:right-2 lg:top-1 lg:ml-0 lg:h-4 lg:min-w-[16px] lg:px-1' : ''}`}>{badge > 99 ? '99+' : badge}</span>}
+            {badge > 0 && <span className={`ml-auto grid h-5 min-w-[20px] animate-pulse-ring place-items-center rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white ${collapsed ? 'lg:absolute lg:right-2 lg:top-1 lg:ml-0 lg:h-4 lg:min-w-[16px] lg:px-1' : ''}`}>{badge > 99 ? '99+' : badge}</span>}
         </Link>
     );
 }
@@ -253,7 +262,7 @@ function UserMenu({ user, isAdministrator }) {
         <Dropdown>
             <Dropdown.Trigger>
                 <button type="button" className="flex items-center gap-2.5 rounded-xl py-1 pl-1 pr-2 transition hover:bg-subtle">
-                    <span className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-brand-700 to-brand-950 text-xs font-semibold text-gold-300 ring-1 ring-gold-400/40">{initials}</span>
+                    <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-brand-600 to-brand-950 font-display text-xs font-bold text-gold-300 shadow-brand ring-2 ring-gold-400/50 ring-offset-2 ring-offset-canvas">{initials}</span>
                     <span className="hidden text-left leading-tight sm:block">
                         <span className="block text-sm font-semibold text-ink">{user.name}</span>
                         <span className="block text-xs text-muted">{user.roles?.[0] || 'Utilisateur'}</span>
