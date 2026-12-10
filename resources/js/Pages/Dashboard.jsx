@@ -6,7 +6,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 
 const MOIS = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
 
-export default function Dashboard({ exercice, exercices, indicateurs, circuit, parMois, topFournisseurs, parService, budget, bloquees, joursBlocage, rappels }) {
+export default function Dashboard({ exercice, exercices, indicateurs, circuit, parMois, topFournisseurs, parService, budget, bloquees, nombreEnRetard, rappels }) {
     const can = usePermissions();
     const user = usePage().props.auth.user;
     const exerciceParams = exercice ? { exercice_id: exercice.id } : {};
@@ -76,9 +76,9 @@ export default function Dashboard({ exercice, exercices, indicateurs, circuit, p
                 </div>
 
                 <div className="grid gap-5 xl:grid-cols-3">
-                    <Card title="Factures bloquées" subtitle={`Plus de ${joursBlocage} jours à la même étape`} padded={false} className="xl:col-span-2"
-                        actions={bloquees.length > 0 && <Link href={route('qualite.index', { controle: 'bloquees' })} className="text-sm font-semibold text-brand-700 hover:underline dark:text-brand-300">Toutes</Link>}>
-                        {bloquees.length === 0 ? <p className="p-5 text-sm text-muted">Aucune facture bloquée.</p> : (
+                    <Card title="Factures en retard" subtitle={nombreEnRetard ? `${nombreEnRetard} facture${nombreEnRetard > 1 ? 's' : ''} au-delà du seuil de leur étape` : 'Au-delà du seuil fixé pour chaque étape'} padded={false} className="xl:col-span-2"
+                        actions={bloquees.length > 0 && <Link href={route('retards.index', exercice ? { exercice_id: exercice.id } : {})} className="text-sm font-semibold text-brand-700 hover:underline dark:text-brand-300">Toutes</Link>}>
+                        {bloquees.length === 0 ? <p className="p-5 text-sm text-muted">Aucune facture en retard.</p> : (
                             <ul className="divide-y divide-line">
                                 {bloquees.map((facture) => (
                                     <li key={facture.id}><Link href={route('factures.show', facture.id)} className="flex items-center justify-between gap-3 px-5 py-3 transition hover:bg-subtle">

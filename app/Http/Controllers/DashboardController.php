@@ -6,6 +6,7 @@ use App\Enums\StatutFacture;
 use App\Models\Exercice;
 use App\Models\Facture;
 use App\Models\Rappel;
+use App\Support\AlertesSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -13,9 +14,6 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    /** Au-dela de ce nombre de jours a la meme etape, une facture est signalee comme bloquee. */
-    public const JOURS_BLOCAGE = 30;
-
     public function __invoke(Request $request): Response
     {
         $exercice = $request->filled('exercice_id') ? Exercice::query()->find($request->integer('exercice_id')) : Exercice::courant();
@@ -50,12 +48,12 @@ class DashboardController extends Controller
                 ->selectRaw("coalesce(services.code, 'Sans service') as service, count(*) as nombre, sum(factures.montant_ttc) as montant")
                 ->groupBy('services.code')->orderByDesc('montant')->get(),
             'budget' => $exercice ? collect(BudgetController::situation($exercice))->filter(fn ($ligne) => $ligne['ouvert'] > 0)->sortByDesc('taux')->take(6)->values() : [],
-            'bloquees' => $base()->whereNotIn('statut', [StatutFacture::Payee->value])->where('statut_at', '<', now()->subDays(self::JOURS_BLOCAGE))
+            'bloquees' => AlertesSettings::requeteRetards()->when($exercice, fn ($query) => $query->where('exercice_id', $exercice->id))
                 ->with('fournisseur:id,raison_sociale')->orderBy('statut_at')->limit(8)
                 ->get(['id', 'numero_facture', 'fournisseur_id', 'statut', 'statut_at', 'montant_ttc'])
                 ->map(fn (Facture $facture) => [...$facture->only('id', 'numero_facture', 'montant_ttc'), 'statut' => $facture->statut->value,
                     'jours' => $facture->joursALEtape(), 'fournisseur' => $facture->fournisseur?->raison_sociale]),
-            'joursBlocage' => self::JOURS_BLOCAGE,
+            'nombreEnRetard' => AlertesSettings::requeteRetards()->when($exercice, fn ($query) => $query->where('exercice_id', $exercice->id))->count(),
             'rappels' => Rappel::query()->ouverts()->where('assigne_a', $request->user()->id)->chronologique()
                 ->with('auteur:id,name', 'assigne:id,name', 'rappelable')->limit(5)->get()->map->presenter($request->user()),
             'statuts' => StatutFacture::options(),

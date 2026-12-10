@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\AlertesSettingsController;
 use App\Http\Controllers\Admin\ExcelSettingsController;
 use App\Http\Controllers\Admin\PdfSettingsController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QualiteController;
 use App\Http\Controllers\RappelController;
 use App\Http\Controllers\ReferentielController;
+use App\Http\Controllers\RetardController;
 use App\Http\Controllers\ServiceFaitController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -94,6 +96,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/referentiels/{type}/{id}', [ReferentielController::class, 'update'])->middleware('permission:referentiels.manage')->whereIn('type', ['services', 'imputations'])->name('referentiels.update');
     Route::delete('/referentiels/{type}/{id}', [ReferentielController::class, 'destroy'])->middleware('permission:referentiels.manage')->whereIn('type', ['services', 'imputations'])->name('referentiels.destroy');
 
+    Route::get('/retards', RetardController::class)->middleware('permission:factures.view')->name('retards.index');
     Route::get('/qualite', QualiteController::class)->middleware('permission:factures.view')->name('qualite.index');
 
     Route::match(['get', 'post'], '/backups/database', [BackupController::class, 'download'])->middleware('permission:backups.run')->name('backups.database');
@@ -114,6 +117,10 @@ Route::middleware('auth')->group(function () {
             'backup' => \App\Services\DatabaseBackup::fromConfig()->status(),
             'heure' => config('backup.time'),
         ]))->name('settings.backup');
+
+        Route::get('/parametres/alertes', [AlertesSettingsController::class, 'edit'])->name('settings.alertes');
+        Route::put('/parametres/alertes', [AlertesSettingsController::class, 'update'])->name('settings.alertes.update');
+        Route::post('/parametres/alertes/test', [AlertesSettingsController::class, 'test'])->name('settings.alertes.test');
 
         Route::get('/parametres/excel', [ExcelSettingsController::class, 'edit'])->name('settings.excel');
         Route::put('/parametres/excel', [ExcelSettingsController::class, 'update'])->name('settings.excel.update');

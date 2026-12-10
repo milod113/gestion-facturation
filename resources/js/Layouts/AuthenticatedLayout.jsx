@@ -11,6 +11,7 @@ const navigationGroups = [
         items: [
             { label: "Vue d'ensemble", description: 'Tableau de bord', href: 'dashboard', active: 'dashboard', icon: 'grid', permission: 'dashboard.view' },
             { label: 'Mes rappels', description: 'Travaux à effectuer', href: 'rappels.index', active: 'rappels.*', icon: 'bell', badge: 'rappels_a_echeance' },
+            { label: 'Retards', description: 'Factures en attente trop longtemps', href: 'retards.index', active: 'retards.*', icon: 'clock', permission: 'factures.view', badge: 'factures_en_retard' },
             { label: 'Qualité des données', description: 'Anomalies à corriger', href: 'qualite.index', active: 'qualite.*', icon: 'check', permission: 'factures.view' },
         ],
     },
@@ -37,7 +38,7 @@ const adminNavigationGroup = {
     items: [
         { label: 'Utilisateurs', description: 'Comptes et rôles', href: 'admin.users.index', active: 'admin.users.*', icon: 'shield' },
         { label: 'Journal', description: 'Historique des actions', href: 'admin.journal.index', active: 'admin.journal.*', icon: 'archive' },
-        { label: 'Paramètres', description: 'PDF, Excel et sauvegarde', href: 'admin.settings.pdf', active: 'admin.settings.*', icon: 'printer' },
+        { label: 'Paramètres', description: 'PDF, Excel, alertes, sauvegarde', href: 'admin.settings.pdf', active: 'admin.settings.*', icon: 'printer' },
     ],
 };
 
@@ -286,6 +287,7 @@ const iconPaths = {
     help: <><circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01" /></>,
     check: <><path d="M9 11l2 2 4-4" /><path d="M12 3 5 6v5c0 4.5 2.9 8.6 7 10 4.1-1.4 7-5.5 7-10V6l-7-3Z" /></>,
     menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+    clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
     bell: <><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></>,
     close: <path d="m6 6 12 12M18 6 6 18" />,
     collapse: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16M16 10l-2 2 2 2" /></>,

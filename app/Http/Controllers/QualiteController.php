@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\StatutFacture;
 use App\Models\Facture;
 use App\Models\Fournisseur;
+use App\Support\AlertesSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -51,8 +52,8 @@ class QualiteController extends Controller
                 'query' => fn () => Facture::query()->where('montant_ttc', '<=', 0)],
             'rejetees' => ['label' => 'Rejetées par le CF', 'description' => 'À corriger puis à réengager.', 'gravite' => 'attention', 'entite' => 'facture',
                 'query' => fn () => Facture::query()->where('statut', StatutFacture::Rejetee->value)],
-            'bloquees' => ['label' => 'Bloquées depuis plus de '.DashboardController::JOURS_BLOCAGE.' jours', 'description' => 'Aucun changement d\'étape depuis longtemps.', 'gravite' => 'attention', 'entite' => 'facture',
-                'query' => fn () => $nonPayees()->where('statut_at', '<', now()->subDays(DashboardController::JOURS_BLOCAGE))],
+            'bloquees' => ['label' => 'Factures en retard', 'description' => 'Restées à la même étape au-delà du seuil fixé (Paramètres › Alertes).', 'gravite' => 'attention', 'entite' => 'facture',
+                'query' => fn () => AlertesSettings::requeteRetards()],
             'doublons' => ['label' => 'Doublons possibles', 'description' => 'Même fournisseur, même montant et même date que une autre facture.', 'gravite' => 'attention', 'entite' => 'facture',
                 'query' => fn () => Facture::query()->whereExists(fn ($query) => $query->selectRaw(1)->from('factures as autre')
                     ->whereColumn('autre.fournisseur_id', 'factures.fournisseur_id')->whereColumn('autre.montant_ttc', 'factures.montant_ttc')

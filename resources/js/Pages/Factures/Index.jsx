@@ -94,7 +94,7 @@ export default function Index({ factures, filtres, compteurs, total, fournisseur
                                             <td className="px-4 py-3">
                                                 <StatutBadge statut={facture.statut} />
                                                 {facture.statut === 'recue' && !facture.service_fait && <p className="mt-1 text-xs font-semibold text-amber-700 dark:text-amber-300">Service fait en attente</p>}
-                                                {facture.jours !== null && facture.jours >= 30 && <p className="mt-1 text-xs font-semibold text-amber-700 dark:text-amber-300">depuis {facture.jours} j</p>}
+                                                {facture.en_retard && <p className="mt-1 text-xs font-semibold text-amber-700 dark:text-amber-300">en retard · {facture.jours} j</p>}
                                             </td>
                                         </tr>
                                     ))}

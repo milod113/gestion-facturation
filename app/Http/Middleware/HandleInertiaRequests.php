@@ -41,6 +41,8 @@ class HandleInertiaRequests extends Middleware
             ],
             // Pastille de la cloche : rappels assignes a l'utilisateur, du jour ou en retard.
             'rappels_a_echeance' => fn () => $request->user() ? Rappel::aEcheancePour($request->user())->count() : 0,
+            // Pastille du menu « Retards » : factures restees trop longtemps a la meme etape.
+            'factures_en_retard' => fn () => $request->user()?->can('factures.view') ? \App\Support\AlertesSettings::requeteRetards()->count() : 0,
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),

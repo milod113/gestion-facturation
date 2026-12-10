@@ -21,6 +21,7 @@ export const shortcutGroups = [
             { keys: [['G'], ['R']], label: 'Fournisseurs', route: 'fournisseurs.index', permission: 'fournisseurs.view', available: true },
             { keys: [['G'], ['C']], label: 'Credits et exercices', route: 'budget.index', permission: 'budget.view', available: true },
             { keys: [['G'], ['Q']], label: 'Qualite des donnees', route: 'qualite.index', permission: 'factures.view', available: true },
+            { keys: [['G'], ['T']], label: 'Factures en retard', route: 'retards.index', permission: 'factures.view', available: true },
             { keys: [['G'], ['P']], label: 'Mes rappels', route: 'rappels.index', available: true },
             { keys: [['G'], ['H']], label: 'Aide et raccourcis', route: 'help', available: true },
         ],

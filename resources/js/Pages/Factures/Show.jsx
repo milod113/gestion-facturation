@@ -100,6 +100,7 @@ function Circuit({ facture, actions, onAction }) {
                 <div className="flex items-center gap-3">
                     <StatutBadge statut={facture.statut} className="text-sm" />
                     {facture.statut !== 'payee' && <span className="text-sm text-muted">depuis {facture.jours} jour{facture.jours > 1 ? 's' : ''}</span>}
+                    {facture.en_retard && <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/60 dark:text-amber-200">En retard · seuil {facture.seuil} j</span>}
                 </div>
                 <div className="flex flex-wrap gap-2">
                     {actions.map((item) => {

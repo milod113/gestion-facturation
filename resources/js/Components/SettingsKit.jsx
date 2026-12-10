@@ -6,7 +6,7 @@ export const fieldClass = 'w-full rounded-xl border-line bg-canvas px-3 py-2.5 t
 
 export const accentColors = [['#213a72', 'Bleu nuit'], ['#b8891b', 'Or'], ['#1b503a', 'Vert'], ['#9f1239', 'Bordeaux'], ['#374151', 'Gris']];
 
-const tabs = [['pdf', 'Documents PDF', 'admin.settings.pdf'], ['excel', 'Export Excel des factures', 'admin.settings.excel'], ['backup', 'Sauvegarde', 'admin.settings.backup']];
+const tabs = [['pdf', 'Documents PDF', 'admin.settings.pdf'], ['excel', 'Export Excel des factures', 'admin.settings.excel'], ['alertes', 'Alertes de retard', 'admin.settings.alertes'], ['backup', 'Sauvegarde', 'admin.settings.backup']];
 
 export function SettingsTabs({ current }) {
     return (

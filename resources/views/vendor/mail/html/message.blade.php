@@ -21,7 +21,7 @@
 {{-- Footer --}}
 <x-slot:footer>
 <x-mail::footer>
-Direction des moyens matériels — Service Économat — Bureau d'inventaire
+Direction des finances et de la comptabilité — Bureau de la facturation
 
 © {{ date('Y') }} {{ config('app.name') }}. Cet e-mail est envoyé automatiquement, merci de ne pas y répondre.
 </x-mail::footer>

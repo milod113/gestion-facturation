@@ -11,6 +11,7 @@ use App\Models\Fournisseur;
 use App\Models\Marche;
 use App\Models\Rappel;
 use App\Services\CircuitFacture;
+use App\Support\AlertesSettings;
 use App\Support\MontantEnLettres;
 use App\Support\Referentiels;
 use Illuminate\Http\RedirectResponse;
@@ -28,13 +29,15 @@ class FactureController extends Controller
     {
         $filtres = self::filtresDepuis($request);
         $sansStatut = array_diff_key($filtres, ['statut' => true]);
+        $seuils = AlertesSettings::current()['seuils'];
 
         $factures = Facture::query()->filtrer($filtres)
-            ->with('fournisseur:id,code,raison_sociale', 'service:id,code', 'imputation:id,code')
+            ->with('fournisseur:id,code,raison_sociale', 'service:id,code', 'imputation:id,code', 'exercice:id,statut')
             ->latest('date_reception')->latest('id')
             ->paginate(30)->withQueryString()
             ->through(fn (Facture $facture) => [
                 ...$facture->only('id', 'numero_facture', 'date_facture', 'date_reception', 'montant_ttc', 'n_mandat'),
+                'en_retard' => AlertesSettings::enRetard($facture, $seuils),
                 'service_fait' => $facture->serviceFait(),
                 'statut' => $facture->statut->value,
                 'jours' => $facture->statut === StatutFacture::Payee ? null : $facture->joursALEtape(),
@@ -99,6 +102,8 @@ class FactureController extends Controller
                 ...$facture->toArray(),
                 'statut' => $facture->statut->value,
                 'jours' => $facture->joursALEtape(),
+                'en_retard' => AlertesSettings::enRetard($facture),
+                'seuil' => AlertesSettings::current()['seuils'][$facture->statut->value] ?? null,
                 'montant_lettres' => MontantEnLettres::dinars($facture->montant_ttc),
                 'modifiable' => $facture->estModifiable(),
                 'supprimable' => in_array($facture->statut, [StatutFacture::Recue, StatutFacture::Verifiee], true),

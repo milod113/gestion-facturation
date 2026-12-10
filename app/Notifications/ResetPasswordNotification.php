@@ -23,7 +23,7 @@ class ResetPasswordNotification extends ResetPassword
             ->action('Choisir un nouveau mot de passe', $this->resetUrl($notifiable))
             ->line("Ce lien est valable **{$minutes} minutes** et ne peut être utilisé qu'une seule fois.")
             ->line("Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet e-mail : votre mot de passe actuel reste inchangé.")
-            ->salutation("Cordialement,  \nLe Bureau d'inventaire — CHU Tlemcen")
+            ->salutation("Cordialement,  \nLe Bureau de la facturation — CHU Tlemcen")
             ->withSymfonyMessage(fn (Email $message) => $message->embedFromPath(resource_path('images/mail-logo.jpg'), self::LOGO_CID, 'image/jpeg'));
     }
 }
