@@ -39,6 +39,15 @@ Artisan::command('factures:alertes-retard', function (AlertesRetard $alertes) {
 Schedule::command('factures:alertes-retard')->everyMinute()->when(fn () => AlertesSettings::doitEnvoyerMaintenant())->withoutOverlapping();
 
 // Retire exactement les donnees creees par Database\Seeders\DemoSeeder (a faire avant l import des vraies factures).
+Artisan::command('demo:remplir {--grand : 5 exercices, environ 10 000 factures et 400 fournisseurs}', function () {
+    \Database\Seeders\DemoSeeder::$taille = $this->option('grand') ? 'grand' : 'normal';
+    ini_set('memory_limit', '1G'); // la version grande prepare environ 10 000 factures et 60 000 etapes en memoire
+    $debut = microtime(true);
+    $this->call('db:seed', ['--class' => \Database\Seeders\DemoSeeder::class, '--force' => true]);
+    $this->line(sprintf('Mémoire maximale : %d Mo.', memory_get_peak_usage(true) / 1048576));
+    $this->info(sprintf('Données de démonstration (%s) créées en %.0f s.', \Database\Seeders\DemoSeeder::$taille, microtime(true) - $debut));
+})->purpose('Remplit la base avec des données de démonstration réalistes');
+
 Artisan::command('demo:supprimer {--force : ne pas demander de confirmation}', function () {
     $crees = \App\Models\Setting::read(\Database\Seeders\DemoSeeder::SETTING);
     if ($crees === []) {

@@ -22,6 +22,20 @@ class DemoSeeder extends Seeder
 {
     public const SETTING = 'demo';
 
+    /**
+     * Volumes selon la taille demandee (« php artisan demo:remplir --grand »).
+     * factures : nombre par exercice, du plus ancien a l exercice en cours.
+     */
+    public const TAILLES = [
+        'normal' => ['factures' => [850, 950, 800], 'fournisseurs' => 150, 'marches' => ['marche' => 4, 'convention' => 6, 'bon_commande' => 6], 'lignes' => 35, 'doublons' => 8],
+        'grand' => ['factures' => [1800, 2000, 2150, 2250, 2000], 'fournisseurs' => 400, 'marches' => ['marche' => 8, 'convention' => 12, 'bon_commande' => 18], 'lignes' => 50, 'doublons' => 20],
+    ];
+
+    /** Taille utilisee par le prochain run(), fixee par la commande demo:remplir. */
+    public static string $taille = 'normal';
+
+    private array $volumes;
+
     private const AGENTS = ['Amina Benali', 'Karim Mesli', 'Nadia Hadjadj', 'Yacine Bouziane', 'Samira Kherbouche', 'Mourad Belkacem'];
 
     private const SERVICES = [
@@ -79,6 +93,7 @@ class DemoSeeder extends Seeder
             throw new RuntimeException('Les données de démonstration sont déjà présentes. Lancez « php artisan demo:supprimer » avant de recommencer.');
         }
         mt_srand(20261210);
+        $this->volumes = self::TAILLES[self::$taille] ?? throw new RuntimeException('Taille inconnue : '.self::$taille);
         $this->aujourdhui = CarbonImmutable::today();
         $this->adminId = (int) (User::query()->role('Administrateur')->value('id') ?? User::query()->value('id'));
 
@@ -98,7 +113,8 @@ class DemoSeeder extends Seeder
     private function exercices(): array
     {
         $exercices = [];
-        foreach ([$this->aujourdhui->year - 2, $this->aujourdhui->year - 1, $this->aujourdhui->year] as $annee) {
+        $nombre = count($this->volumes['factures']);
+        foreach (range($this->aujourdhui->year - $nombre + 1, $this->aujourdhui->year) as $annee) {
             $existant = DB::table('exercices')->where('annee', $annee)->first();
             $clos = $annee < $this->aujourdhui->year;
             if ($existant) {
@@ -147,7 +163,7 @@ class DemoSeeder extends Seeder
     {
         $fournisseurs = [];
         $noms = [];
-        for ($i = 1; count($fournisseurs) < 150; $i++) {
+        for ($i = 1; count($fournisseurs) < $this->volumes['fournisseurs']; $i++) {
             $nom = $this->choisir(self::FORMES).' '.$this->choisir(self::RACINES).' '.$this->choisir(self::SUFFIXES);
             if (isset($noms[$nom])) {
                 continue;
@@ -171,7 +187,7 @@ class DemoSeeder extends Seeder
                 'rib' => $incomplet ? null : '00'.mt_rand(100, 999).mt_rand(10000, 99999).mt_rand(1000000000, 9999999999),
                 'banque' => $incomplet ? null : $this->choisir(self::BANQUES).' — agence '.$ville,
                 'actif' => mt_rand(1, 100) > 4,
-                'created_by' => $this->adminId, 'created_at' => CarbonImmutable::create($this->aujourdhui->year - 2, 1, mt_rand(2, 28)), 'updated_at' => now(),
+                'created_by' => $this->adminId, 'created_at' => CarbonImmutable::create($this->aujourdhui->year - count($this->volumes['factures']) + 1, 1, mt_rand(2, 28)), 'updated_at' => now(),
             ]);
             $this->crees['fournisseurs'][] = $id;
             // Chaque fournisseur a une ou deux specialites ; quelques gros fournisseurs reviennent souvent.
@@ -186,7 +202,7 @@ class DemoSeeder extends Seeder
     {
         $marches = [];
         foreach ($exercices as $annee => $exercice) {
-            foreach (['marche' => 4, 'convention' => 6, 'bon_commande' => 6] as $type => $nombre) {
+            foreach ($this->volumes['marches'] as $type => $nombre) {
                 for ($n = 1; $n <= $nombre; $n++) {
                     $fournisseur = $this->choisir($fournisseurs);
                     $code = $fournisseur['imputations'][0];
@@ -223,7 +239,7 @@ class DemoSeeder extends Seeder
         $id = (int) DB::table('factures')->max('id');
         $factures = $lignes = $etapes = $transmissions = [];
         $sequences = [];
-        $volumes = [$this->aujourdhui->year - 2 => 850, $this->aujourdhui->year - 1 => 950, $this->aujourdhui->year => 800];
+        $volumes = array_combine(array_keys($exercices), $this->volumes['factures']);
 
         foreach ($exercices as $annee => $exercice) {
             $finSaisie = $exercice['clos'] ? CarbonImmutable::create($annee, 12, 20) : $this->aujourdhui->subDays(1);
@@ -242,7 +258,7 @@ class DemoSeeder extends Seeder
                 $sequences[$fournisseur['id']][$annee] = ($sequences[$fournisseur['id']][$annee] ?? mt_rand(10, 300)) + mt_rand(1, 9);
 
                 $id++;
-                $avecLignes = mt_rand(1, 100) <= 35;
+                $avecLignes = mt_rand(1, 100) <= $this->volumes['lignes'];
                 $tva = $this->choisir($taux);
                 if ($avecLignes) {
                     $ht = 0;
@@ -288,7 +304,8 @@ class DemoSeeder extends Seeder
                     'created_at' => $reception->setTime(mt_rand(8, 15), mt_rand(0, 59)), 'updated_at' => now(),
                 ];
 
-                $this->circuit($facture, $etapes, $transmissions, $exercice['clos'] ? CarbonImmutable::create($annee, 12, 31) : $this->aujourdhui);
+                // Exercice clos : les dossiers de fin d annee sont mandates et payes jusqu a mi-janvier, avant la cloture du 20.
+                $this->circuit($facture, $etapes, $transmissions, $exercice['clos'] ? CarbonImmutable::create($annee + 1, 1, 15) : $this->aujourdhui, $exercice['clos']);
                 // Une facture sans imputation ne peut pas etre engagee : seulement a l etape « reçue ».
                 if ($facture['statut'] === 'recue' && mt_rand(1, 100) <= 15) {
                     $facture['imputation_id'] = null;
@@ -317,9 +334,10 @@ class DemoSeeder extends Seeder
     }
 
     /** Fait avancer la facture d etape en etape, avec des delais realistes, sans depasser la date limite. */
-    private function circuit(array &$facture, array &$etapes, array &$transmissions, CarbonImmutable $limite): void
+    private function circuit(array &$facture, array &$etapes, array &$transmissions, CarbonImmutable $limite, bool $clos = false): void
     {
-        $lente = mt_rand(1, 100) <= 9 ? 4 : 1;   // quelques dossiers qui trainent : ils apparaitront en retard
+        // Quelques dossiers qui trainent : ils apparaitront en retard. Sur un exercice clos, presque tous ont abouti.
+        $lente = mt_rand(1, 100) <= ($clos ? 2 : 9) ? 4 : 1;
         $agent = fn () => $this->choisir(self::AGENTS);
         $date = CarbonImmutable::parse($facture['date_reception'])->setTime(9, mt_rand(0, 59));
         $ajouter = function (?string $de, string $vers, CarbonImmutable $quand, ?string $commentaire = null) use (&$etapes, &$facture, $agent) {
@@ -378,7 +396,7 @@ class DemoSeeder extends Seeder
                 $facture['motif_rejet'] = $motif;
                 $ajouter('transmise_cf', 'rejetee', $reponse, $motif);
                 $engagee = $suivante($reponse, 4, 15);
-                if (mt_rand(1, 100) > 70 || $engagee->gt($limite)) {
+                if (mt_rand(1, 100) > ($clos ? 95 : 70) || $engagee->gt($limite)) {
                     return;
                 }
                 $ajouter('rejetee', 'engagee', $engagee, 'Dossier complété.');
@@ -411,10 +429,12 @@ class DemoSeeder extends Seeder
     private function doublons(array &$factures, array &$etapes, int &$id): void
     {
         $recentes = array_values(array_filter($factures, fn ($f) => in_array($f['statut'], ['recue', 'verifiee', 'engagee'], true) && $f['montant_ttc'] > 0));
-        foreach (array_slice($this->melanger($recentes), 0, 8) as $index => $original) {
+        foreach (array_slice($this->melanger($recentes), 0, $this->volumes['doublons']) as $index => $original) {
             $id++;
             $quand = CarbonImmutable::parse($original['date_reception'])->addDays(mt_rand(1, 10));
-            $quand = $quand->gt($this->aujourdhui) ? $this->aujourdhui : $quand;
+            // Reste dans l annee de l original (son exercice) et jamais dans le futur.
+            $finAnnee = CarbonImmutable::parse($original['date_reception'])->endOfYear()->startOfDay();
+            $quand = $quand->min($finAnnee)->min($this->aujourdhui);
             $copie = [...$original, 'id' => $id, 'numero_facture' => $index % 2 ? $original['numero_facture'].'-B' : str_replace('-', ' ', mb_strtolower($original['numero_facture'])).' bis',
                 'date_facture' => CarbonImmutable::parse($original['date_facture'])->addDays(mt_rand(0, 6))->toDateString(), 'date_reception' => $quand->toDateString(),
                 'statut' => 'recue', 'statut_at' => $quand->setTime(10, 0), 'service_fait_le' => null, 'service_fait_signataire' => null, 'service_fait_observation' => null, 'service_fait_par' => null, 'service_fait_at' => null,

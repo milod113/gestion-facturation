@@ -10,6 +10,8 @@ class DocumentPdf
 {
     public static function make(string $document, array $donnees, ?array $settings = null, string $orientation = 'portrait', bool $apercu = false): DomPdf
     {
+        // Un etat de plusieurs milliers de lignes demande beaucoup de memoire et de temps a dompdf.
+        self::augmenterLimites();
         $settings = PdfSettings::normalize($settings ?? PdfSettings::current());
         $accent = $settings['page']['accent'];
 
@@ -40,6 +42,29 @@ class DocumentPdf
         }
 
         return $pdf;
+    }
+
+    private static function augmenterLimites(): void
+    {
+        $actuelle = ini_get('memory_limit');
+        if ($actuelle !== '-1' && self::octets($actuelle) < 1024 * 1024 * 1024) {
+            ini_set('memory_limit', '1G');
+        }
+        if ((int) ini_get('max_execution_time') !== 0) {
+            set_time_limit(300);
+        }
+    }
+
+    private static function octets(string $valeur): int
+    {
+        $nombre = (int) $valeur;
+
+        return match (strtolower(substr(trim($valeur), -1))) {
+            'g' => $nombre * 1024 ** 3,
+            'm' => $nombre * 1024 ** 2,
+            'k' => $nombre * 1024,
+            default => $nombre,
+        };
     }
 
     public static function montant(float|string|null $value): string
