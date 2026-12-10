@@ -348,7 +348,7 @@ function Attachments({ facture, canUpload }) {
     );
 }
 
-const EVENTS = { created: 'Création', updated: 'Modification', deleted: 'Suppression', circuit: "Changement d'étape" };
+const EVENTS = { created: 'Création', updated: 'Modification', deleted: 'Suppression', circuit: "Changement d'étape", doublon: 'Doublon possible confirmé' };
 
 function History({ etapes, historique }) {
     const [onglet, setOnglet] = useState('circuit');

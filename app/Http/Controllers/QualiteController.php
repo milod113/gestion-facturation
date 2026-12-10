@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\StatutFacture;
 use App\Models\Facture;
 use App\Models\Fournisseur;
+use App\Services\DetecteurDoublons;
 use App\Support\AlertesSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -54,10 +55,8 @@ class QualiteController extends Controller
                 'query' => fn () => Facture::query()->where('statut', StatutFacture::Rejetee->value)],
             'bloquees' => ['label' => 'Factures en retard', 'description' => 'Restées à la même étape au-delà du seuil fixé (Paramètres › Alertes).', 'gravite' => 'attention', 'entite' => 'facture',
                 'query' => fn () => AlertesSettings::requeteRetards()],
-            'doublons' => ['label' => 'Doublons possibles', 'description' => 'Même fournisseur, même montant et même date que une autre facture.', 'gravite' => 'attention', 'entite' => 'facture',
-                'query' => fn () => Facture::query()->whereExists(fn ($query) => $query->selectRaw(1)->from('factures as autre')
-                    ->whereColumn('autre.fournisseur_id', 'factures.fournisseur_id')->whereColumn('autre.montant_ttc', 'factures.montant_ttc')
-                    ->whereColumn('autre.date_facture', 'factures.date_facture')->whereColumn('autre.id', '!=', 'factures.id'))],
+            'doublons' => ['label' => 'Doublons possibles', 'description' => 'Même fournisseur et même montant TTC qu\'une autre facture, à moins de '.DetecteurDoublons::FENETRE_JOURS.' jours d\'écart.', 'gravite' => 'attention', 'entite' => 'facture',
+                'query' => fn () => DetecteurDoublons::requeteQualite()],
             'sans_service' => ['label' => 'Factures sans service', 'description' => 'Service destinataire non renseigné.', 'gravite' => 'info', 'entite' => 'facture',
                 'query' => fn () => Facture::query()->whereNull('service_id')],
             'fournisseurs_incomplets' => ['label' => 'Fournisseurs incomplets', 'description' => 'NIF, RC ou RIB manquant (nécessaires au mandatement).', 'gravite' => 'info', 'entite' => 'fournisseur',

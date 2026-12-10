@@ -47,6 +47,7 @@ Route::middleware('auth')->group(function () {
 
     // Factures : exports et etat imprime avant la ressource, pour ne pas etre pris pour /factures/{facture}.
     Route::get('/factures/export', [FactureDocumentController::class, 'export'])->middleware('permission:factures.view')->name('factures.export');
+    Route::get('/factures/doublons', [FactureController::class, 'doublons'])->middleware('permission:factures.view')->name('factures.doublons');
     Route::get('/factures/etat', [FactureDocumentController::class, 'etat'])->middleware('permission:factures.view')->name('factures.etat');
     Route::resource('factures', FactureController::class)
         ->middleware('permission:factures.view')

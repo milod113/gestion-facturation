@@ -11,13 +11,16 @@ use App\Models\Fournisseur;
 use App\Models\Marche;
 use App\Models\Rappel;
 use App\Services\CircuitFacture;
+use App\Services\DetecteurDoublons;
 use App\Support\AlertesSettings;
 use App\Support\MontantEnLettres;
 use App\Support\Referentiels;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -74,14 +77,16 @@ class FactureController extends Controller
         ]);
     }
 
-    public function store(Request $request, CircuitFacture $circuit): RedirectResponse
+    public function store(Request $request, CircuitFacture $circuit, DetecteurDoublons $detecteur): RedirectResponse
     {
         [$donnees, $lignes] = $this->valider($request);
+        $doublons = $this->controlerDoublons($request, $detecteur, $donnees, $lignes);
 
-        $facture = DB::transaction(function () use ($donnees, $lignes, $request, $circuit) {
+        $facture = DB::transaction(function () use ($donnees, $lignes, $request, $circuit, $doublons) {
             $facture = Facture::create($donnees);
             $this->enregistrerLignes($facture, $lignes);
             $circuit->demarrer($facture, $request->user());
+            $this->tracerDoublonConfirme($facture, $doublons);
 
             return $facture;
         });
@@ -156,10 +161,12 @@ class FactureController extends Controller
             return redirect()->route('factures.show', $facture)->with('error', 'Cette facture n\'est plus modifiable.');
         }
         [$donnees, $lignes] = $this->valider($request, $facture);
+        $doublons = $this->controlerDoublons($request, app(DetecteurDoublons::class), $donnees, $lignes, $facture);
 
-        DB::transaction(function () use ($facture, $donnees, $lignes) {
+        DB::transaction(function () use ($facture, $donnees, $lignes, $doublons) {
             $facture->fill($donnees);
             $this->enregistrerLignes($facture, $lignes);
+            $this->tracerDoublonConfirme($facture, $doublons);
         });
 
         return redirect()->route('factures.show', $facture)->with('success', 'Facture mise à jour.');
@@ -174,6 +181,61 @@ class FactureController extends Controller
         $facture->delete();
 
         return redirect()->route('factures.index')->with('success', 'Facture supprimée.');
+    }
+
+    /** Verification pendant la saisie : factures deja enregistrees qui ressemblent a celle en cours. */
+    public function doublons(Request $request, DetecteurDoublons $detecteur)
+    {
+        $saisie = $request->validate([
+            'fournisseur_id' => ['nullable', 'integer'],
+            'numero_facture' => ['nullable', 'string', 'max:60'],
+            'date_facture' => ['nullable', 'date'],
+            'montant_ttc' => ['nullable', 'numeric'],
+            'ignorer' => ['nullable', 'integer'],
+        ]);
+
+        return response()->json(['doublons' => $detecteur->chercher($saisie, $saisie['ignorer'] ?? null)]);
+    }
+
+    /**
+     * Bloque l enregistrement d un doublon possible tant que l utilisateur n a pas confirme
+     * (case « ce n est pas un doublon »). En modification, seulement si les references ont change.
+     *
+     * @return list<string> numeros des factures ressemblantes, confirmees par l utilisateur
+     */
+    private function controlerDoublons(Request $request, DetecteurDoublons $detecteur, array $donnees, array $lignes, ?Facture $facture = null): array
+    {
+        $saisie = [...$donnees, 'montant_ttc' => $lignes === [] ? $donnees['montant_ttc'] : self::ttcDesLignes($lignes)];
+        if ($facture && (string) $facture->numero_facture === (string) $saisie['numero_facture']
+            && (int) $facture->fournisseur_id === (int) $saisie['fournisseur_id']
+            && $facture->date_facture?->toDateString() === Carbon::parse($saisie['date_facture'])->toDateString()
+            && abs((float) $facture->montant_ttc - (float) $saisie['montant_ttc']) < 0.005) {
+            return [];
+        }
+
+        $doublons = $detecteur->chercher($saisie, $facture?->id);
+        if ($doublons->isNotEmpty() && ! $request->boolean('confirmer_doublon')) {
+            throw ValidationException::withMessages(['doublons' => 'Cette facture ressemble à une facture déjà enregistrée. Vérifiez la liste, puis cochez « Ce n\'est pas un doublon » pour enregistrer quand même.']);
+        }
+
+        return $doublons->pluck('numero_facture')->all();
+    }
+
+    private function tracerDoublonConfirme(Facture $facture, array $numeros): void
+    {
+        if ($numeros !== []) {
+            ActivityLog::record('doublon', $facture, motif: 'Enregistrée malgré la ressemblance avec : '.implode(', ', $numeros).'.');
+        }
+    }
+
+    /** Meme calcul que Facture::recalculerDepuisLignes, avant l enregistrement. */
+    private static function ttcDesLignes(array $lignes): float
+    {
+        return round(collect($lignes)->sum(function (array $ligne) {
+            $ht = round((float) $ligne['quantite'] * (float) $ligne['prix_unitaire'], 2);
+
+            return $ht + round($ht * (float) $ligne['taux_tva'] / 100, 2);
+        }), 2);
     }
 
     /** Credit de l imputation sur l exercice, avec ce qui est deja engage et ce qu il resterait apres cette facture. */

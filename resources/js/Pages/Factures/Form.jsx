@@ -1,7 +1,8 @@
 import { Field, FormLayout, Section, SummaryHeader, SummaryList, SummaryRow, inputClass } from '@/Components/FormKit';
-import { FournisseurPicker, Picker, Svg, icons, money, usePermissions } from '@/Components/Facturation';
+import { FournisseurPicker, Picker, StatutBadge, Svg, icons, money, shortDate, usePermissions } from '@/Components/Facturation';
 import { useForm } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import axios from 'axios';
+import { useEffect, useMemo, useState } from 'react';
 
 const TAUX = [19, 9, 0];
 const round2 = (value) => Math.round((Number(value) || 0) * 100) / 100;
@@ -9,7 +10,8 @@ const emptyLine = () => ({ designation: '', quantite: 1, prix_unitaire: '', taux
 
 export default function FactureForm({ facture, fournisseur, services, imputations, exercices, marches, editing = false }) {
     const can = usePermissions();
-    const { data, setData, post, put, processing, errors, isDirty } = useForm({ ...facture, lignes: facture.lignes ?? [] });
+    const { data, setData, post, put, processing, errors, isDirty } = useForm({ ...facture, lignes: facture.lignes ?? [], confirmer_doublon: false });
+    const [doublons, setDoublons] = useState([]);
     const [detail, setDetail] = useState((facture.lignes ?? []).length > 0);
     const set = (key) => (value) => setData(key, value);
 
@@ -23,6 +25,22 @@ export default function FactureForm({ facture, fournisseur, services, imputation
         const tva = round2(data.montant_tva);
         return { ht, tva, ttc: round2(ht + tva) };
     }, [detail, data.lignes, data.montant_ht, data.montant_tva]);
+
+    // Pendant la saisie : factures deja enregistrees qui ressemblent a celle-ci (meme numero, meme montant...).
+    useEffect(() => {
+        if (!data.fournisseur_id && !data.numero_facture) { setDoublons([]); return undefined; }
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => {
+            axios.get(route('factures.doublons'), {
+                params: { fournisseur_id: data.fournisseur_id || null, numero_facture: data.numero_facture || null, date_facture: data.date_facture || null, montant_ttc: totals.ttc || null, ignorer: editing ? facture.id : null },
+                signal: controller.signal,
+            }).then((response) => {
+                setDoublons(response.data.doublons);
+                if (response.data.doublons.length === 0) setData('confirmer_doublon', false);
+            }).catch(() => {});
+        }, 500);
+        return () => { window.clearTimeout(timer); controller.abort(); };
+    }, [data.fournisseur_id, data.numero_facture, data.date_facture, totals.ttc]);
 
     const marchesDuFournisseur = marches.filter((marche) => !data.fournisseur_id || String(marche.fournisseur_id) === String(data.fournisseur_id));
     const chooseMarche = (id) => {
@@ -51,6 +69,7 @@ export default function FactureForm({ facture, fournisseur, services, imputation
                     <SummaryRow label="N° facture" value={data.numero_facture} mono />
                     <SummaryRow label="Saisie" value={detail ? `${data.lignes.length} ligne(s)` : 'Montant global'} />
                 </SummaryList>
+                {doublons.length > 0 && <Doublons doublons={doublons} confirme={data.confirmer_doublon} onConfirm={(value) => setData('confirmer_doublon', value)} error={errors.doublons} />}
             </>}>
             <Section number="1" title="Facture et fournisseur" description="Références portées sur la facture reçue.">
                 <Field label="Fournisseur" name="fournisseur_id" error={errors.fournisseur_id} required wide>
@@ -149,5 +168,32 @@ export default function FactureForm({ facture, fournisseur, services, imputation
                 </Field>
             </Section>
         </FormLayout>
+    );
+}
+
+function Doublons({ doublons, confirme, onConfirm, error }) {
+    return (
+        <div className={`border-t px-4 py-4 ${error && !confirme ? 'border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-950/60' : 'border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/50'}`} role="alert">
+            <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">Doublon possible</p>
+            <p className="mt-0.5 text-xs text-amber-900/80 dark:text-amber-200/80">{doublons.length === 1 ? 'Une facture déjà enregistrée ressemble' : `${doublons.length} factures déjà enregistrées ressemblent`} à celle-ci :</p>
+            <ul className="mt-3 space-y-2">
+                {doublons.map((doublon) => (
+                    <li key={doublon.id} className="rounded-xl border border-amber-200 bg-surface px-3 py-2 text-xs dark:border-amber-800">
+                        <div className="flex items-center justify-between gap-2">
+                            <a href={route('factures.show', doublon.id)} target="_blank" rel="noreferrer" className="font-semibold text-brand-700 hover:underline dark:text-brand-300">{doublon.numero_facture}</a>
+                            <StatutBadge statut={doublon.statut} />
+                        </div>
+                        <p className="mt-1 truncate text-muted">{doublon.fournisseur}</p>
+                        <p className="text-muted">du {shortDate(doublon.date_facture)} · <span className="font-semibold tabular-nums text-ink">{money(doublon.montant_ttc)}</span></p>
+                        {doublon.raisons.map((raison) => <p key={raison} className="mt-0.5 font-medium text-amber-800 dark:text-amber-300">• {raison}</p>)}
+                    </li>
+                ))}
+            </ul>
+            {error && !confirme && <p className="mt-3 text-xs font-semibold text-red-700 dark:text-red-300">{error}</p>}
+            <label className="mt-3 flex cursor-pointer items-start gap-2 text-xs font-semibold text-ink">
+                <input type="checkbox" checked={confirme} onChange={(event) => onConfirm(event.target.checked)} className="mt-0.5 rounded border-line text-brand-600 focus:ring-brand-500" />
+                Ce n'est pas un doublon : j'ai vérifié, enregistrer quand même.
+            </label>
+        </div>
     );
 }

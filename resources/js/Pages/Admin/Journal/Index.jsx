@@ -12,6 +12,7 @@ const events = {
     circuit: ['Changement d\'étape', 'bg-violet-50 text-violet-800 border-violet-200'],
     exercice_clos: ['Exercice clôturé', 'bg-amber-50 text-amber-800 border-amber-200'],
     exercice_rouvert: ['Exercice rouvert', 'bg-amber-50 text-amber-800 border-amber-200'],
+    doublon: ['Doublon possible confirmé', 'bg-amber-50 text-amber-800 border-amber-200'],
 };
 const subjects = { Facture: 'Facture', Fournisseur: 'Fournisseur', Marche: 'Marché', Bordereau: 'Bordereau', Credit: 'Crédit', Imputation: 'Imputation', Service: 'Service' };
 const inputClass = 'mt-2 block w-full rounded-xl border-[#cdd6e9] bg-[#fefcfa] px-3 py-2.5 text-sm text-[#283144] focus:border-[#2d4b8c] focus:ring-[#2d4b8c]';
