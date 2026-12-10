@@ -38,7 +38,7 @@ class PdfSettings
             'page' => [
                 'font' => 'DejaVu Sans',
                 'font_size' => 10,
-                'accent' => '#c2410c',
+                'accent' => '#213a72',
             ],
             'document' => [
                 'lieu' => 'Tlemcen',

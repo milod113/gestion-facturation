@@ -38,7 +38,7 @@ enum StatutFacture: string
             self::TransmiseCf => 'amber',
             self::Visee => 'teal',
             self::Rejetee => 'red',
-            self::Mandatee => 'orange',
+            self::Mandatee => 'indigo',
             self::Payee => 'emerald',
         };
     }

@@ -230,7 +230,7 @@ function NavigationItem({ item, collapsed, closeSidebar }) {
             aria-current={active ? 'page' : undefined}
             className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${collapsed ? 'lg:justify-center lg:px-0' : ''} ${active ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-200' : 'text-muted hover:bg-subtle hover:text-ink'}`}
         >
-            {active && <span className="absolute inset-y-2 -left-3 w-1 rounded-r-full bg-brand-600 dark:bg-brand-300" />}
+            {active && <span className="absolute inset-y-2 -left-3 w-1 rounded-r-full bg-gold-400" />}
             <span className={active ? 'text-brand-600 dark:text-brand-300' : 'text-muted group-hover:text-ink'}>
                 <Icon name={item.icon} />
             </span>
@@ -252,7 +252,7 @@ function UserMenu({ user, isAdministrator }) {
         <Dropdown>
             <Dropdown.Trigger>
                 <button type="button" className="flex items-center gap-2.5 rounded-xl py-1 pl-1 pr-2 transition hover:bg-subtle">
-                    <span className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-xs font-semibold text-white">{initials}</span>
+                    <span className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-brand-700 to-brand-950 text-xs font-semibold text-gold-300 ring-1 ring-gold-400/40">{initials}</span>
                     <span className="hidden text-left leading-tight sm:block">
                         <span className="block text-sm font-semibold text-ink">{user.name}</span>
                         <span className="block text-xs text-muted">{user.roles?.[0] || 'Utilisateur'}</span>

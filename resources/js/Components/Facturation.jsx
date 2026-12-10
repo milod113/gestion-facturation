@@ -13,7 +13,7 @@ export const STATUTS = {
     transmise_cf: { label: 'Transmise au CF', tone: 'amber' },
     visee: { label: 'Visée par le CF', tone: 'teal' },
     rejetee: { label: 'Rejetée par le CF', tone: 'red' },
-    mandatee: { label: 'Mandatée', tone: 'orange' },
+    mandatee: { label: 'Mandatée', tone: 'indigo' },
     payee: { label: 'Payée', tone: 'emerald' },
 };
 
@@ -24,11 +24,11 @@ const TONES = {
     amber: 'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-200 dark:ring-amber-500/30',
     teal: 'bg-teal-50 text-teal-800 ring-teal-200 dark:bg-teal-500/15 dark:text-teal-200 dark:ring-teal-500/30',
     red: 'bg-red-50 text-red-700 ring-red-200 dark:bg-red-500/15 dark:text-red-200 dark:ring-red-500/30',
-    orange: 'bg-orange-50 text-orange-800 ring-orange-200 dark:bg-orange-500/15 dark:text-orange-200 dark:ring-orange-500/30',
+    indigo: 'bg-indigo-50 text-indigo-800 ring-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-500/30',
     emerald: 'bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-200 dark:ring-emerald-500/30',
 };
 
-export const DOTS = { slate: 'bg-slate-400', sky: 'bg-sky-500', violet: 'bg-violet-500', amber: 'bg-amber-500', teal: 'bg-teal-500', red: 'bg-red-500', orange: 'bg-orange-500', emerald: 'bg-emerald-500' };
+export const DOTS = { slate: 'bg-slate-400', sky: 'bg-sky-500', violet: 'bg-violet-500', amber: 'bg-amber-500', teal: 'bg-teal-500', red: 'bg-red-500', indigo: 'bg-indigo-500', emerald: 'bg-emerald-500' };
 
 export function StatutBadge({ statut, className = '' }) {
     const info = STATUTS[statut] ?? { label: statut, tone: 'slate' };

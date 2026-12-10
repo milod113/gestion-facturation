@@ -26,24 +26,24 @@ export default {
                 line: token('line'),
                 ink: token('ink'),
                 muted: token('muted'),
-                // Orange theme (Tailwind orange scale): 700 is the primary button, 600/500 the accents.
+                // Theme bleu nuit et or : 700 is the primary button, gold the accent.
                 brand: {
-                    50: '#fff7ed',
-                    100: '#ffedd5',
-                    200: '#fed7aa',
-                    300: '#fdba74',
-                    400: '#fb923c',
-                    500: '#f97316',
-                    600: '#ea580c',
-                    700: '#c2410c',
-                    800: '#9a3412',
-                    900: '#7c2d12',
-                    950: '#431407',
+                    50: '#eef3fb',
+                    100: '#d9e3f4',
+                    200: '#b6c8e9',
+                    300: '#8aa6d9',
+                    400: '#5d7fc2',
+                    500: '#3d60a8',
+                    600: '#2d4b8c',
+                    700: '#213a72',
+                    800: '#192d5a',
+                    900: '#132246',
+                    950: '#0c162f',
                 },
                 gold: {
-                    300: '#fcd34d',
-                    400: '#fbbf24',
-                    500: '#d97706',
+                    300: '#e8c96b',
+                    400: '#d4a72c',
+                    500: '#b8891b',
                 },
             },
             borderRadius: {
@@ -51,7 +51,7 @@ export default {
                 '3xl': '1rem',
             },
             boxShadow: {
-                card: '0 1px 2px rgb(41 28 20 / 0.05), 0 1px 3px rgb(41 28 20 / 0.08)',
+                card: '0 1px 2px rgb(15 23 42 / 0.05), 0 1px 3px rgb(15 23 42 / 0.08)',
             },
             keyframes: {
                 // Petite oscillation de la cloche quand des rappels sont a traiter.

@@ -40,7 +40,7 @@ class ExcelSettings
     public static function defaults(): array
     {
         return [
-            'sheet' => ['name' => 'Factures', 'header_color' => '#c2410c', 'freeze_header' => true, 'autofilter' => true, 'zebra' => false],
+            'sheet' => ['name' => 'Factures', 'header_color' => '#213a72', 'freeze_header' => true, 'autofilter' => true, 'zebra' => false],
             'document' => ['title_rows' => false, 'title' => 'État des factures', 'sort' => 'date_desc', 'show_totals' => true, 'date_format' => 'dd/mm/yyyy', 'file_prefix' => 'factures'],
             'columns' => collect(self::COLUMNS)->map(fn (array $column, string $key) => ['key' => $key, 'label' => $column['label'], 'enabled' => $column['enabled']])->values()->all(),
         ];

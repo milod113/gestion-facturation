@@ -4,7 +4,7 @@ import { Link } from '@inertiajs/react';
 
 export const fieldClass = 'w-full rounded-xl border-line bg-canvas px-3 py-2.5 text-sm text-ink focus:border-brand-500 focus:ring-brand-500 dark:focus:border-brand-400 dark:focus:ring-brand-400';
 
-export const accentColors = [['#c2410c', 'Orange'], ['#1b503a', 'Vert'], ['#1d4ed8', 'Bleu'], ['#9f1239', 'Bordeaux'], ['#374151', 'Gris']];
+export const accentColors = [['#213a72', 'Bleu nuit'], ['#b8891b', 'Or'], ['#1b503a', 'Vert'], ['#9f1239', 'Bordeaux'], ['#374151', 'Gris']];
 
 const tabs = [['pdf', 'Documents PDF', 'admin.settings.pdf'], ['excel', 'Export Excel des factures', 'admin.settings.excel'], ['backup', 'Sauvegarde', 'admin.settings.backup']];
 
