@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\StatutFacture;
+use App\Http\Controllers\Controller;
+use App\Models\Bordereau;
+use App\Models\Exercice;
+use App\Models\Facture;
+use App\Models\FactureLigne;
+use App\Models\Fournisseur;
+use App\Models\Imputation;
+use App\Models\Service;
+use App\Models\Setting;
+use App\Support\DocumentPdf;
+use App\Support\PdfSettings;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class PdfSettingsController extends Controller
+{
+    public function edit(): Response
+    {
+        $saved = Setting::query()->with('updatedBy:id,name')->find(PdfSettings::KEY);
+
+        return Inertia::render('Admin/Settings/Pdf', [
+            'settings' => PdfSettings::current(),
+            'defaults' => PdfSettings::defaults(),
+            'options' => ['fonts' => PdfSettings::FONTS, 'documents' => PdfSettings::DOCUMENTS],
+            'customLogo' => PdfSettings::hasCustomLogo(),
+            'logo' => PdfSettings::logoDataUri(),
+            'lastUpdate' => $saved ? ['at' => $saved->updated_at, 'by' => $saved->updatedBy?->name] : null,
+        ]);
+    }
+
+    public function update(Request $request): RedirectResponse
+    {
+        PdfSettings::save($request->validate(PdfSettings::rules()), $request->user()->id);
+
+        return back()->with('success', 'Paramètres des documents PDF enregistrés.');
+    }
+
+    public function reset(Request $request): RedirectResponse
+    {
+        PdfSettings::save(PdfSettings::defaults(), $request->user()->id);
+
+        return back()->with('success', 'Paramètres des documents PDF remis par défaut.');
+    }
+
+    /** Affiche un document avec les parametres non enregistres, sur des donnees d exemple. */
+    public function preview(Request $request)
+    {
+        $settings = $request->validate([...PdfSettings::rules(), 'document_type' => ['required', Rule::in(array_keys(PdfSettings::DOCUMENTS))]]);
+        $type = $settings['document_type'];
+        unset($settings['document_type']);
+        $factures = $this->exemples();
+
+        $donnees = match ($type) {
+            'engagement' => ['facture' => $factures->first(), 'budget' => ['ouvert' => 5000000, 'anterieur' => 1240500, 'disponible' => 5000000 - 1240500 - (float) $factures->first()->montant_ttc]],
+            'bordereau' => ['bordereau' => new Bordereau(['numero' => now()->year.'/001', 'date_envoi' => now()->toDateString(), 'destinataire' => 'Monsieur le Contrôleur financier']), 'factures' => $factures],
+            default => [
+                'titre' => $type === 'releve' ? 'Relevé des factures — '.$factures->first()->fournisseur->raison_sociale : 'État récapitulatif des factures',
+                'sousTitre' => 'Exercice '.now()->year,
+                'groupes' => $factures->groupBy(fn ($facture) => $facture->fournisseur->raison_sociale)->map(fn (Collection $groupe, $nom) => [
+                    'libelle' => $nom, 'factures' => $groupe, 'total' => $groupe->sum(fn ($facture) => (float) $facture->montant_ttc)])->values(),
+                'nombre' => $factures->count(),
+            ],
+        };
+
+        return DocumentPdf::make($type, $donnees, $settings, in_array($type, ['etat', 'releve'], true) ? 'landscape' : 'portrait', apercu: true)->stream('apercu.pdf');
+    }
+
+    public function uploadLogo(Request $request): RedirectResponse
+    {
+        $request->validate(['logo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:2048']]);
+        Storage::disk('local')->put(PdfSettings::LOGO_PATH, $request->file('logo')->get());
+
+        return back()->with('success', 'Logo des documents remplacé.');
+    }
+
+    public function deleteLogo(): RedirectResponse
+    {
+        Storage::disk('local')->delete(PdfSettings::LOGO_PATH);
+
+        return back()->with('success', 'Logo d\'origine du CHU rétabli.');
+    }
+
+    /** Factures fictives (non enregistrees) pour l apercu, meme quand la base est vide. */
+    private function exemples(): Collection
+    {
+        $exercice = new Exercice(['annee' => now()->year, 'statut' => 'ouvert']);
+        $imputation = new Imputation(['code' => '22-01', 'libelle' => 'Produits pharmaceutiques']);
+        $service = new Service(['code' => 'PHARMACIE', 'nom' => 'Pharmacie']);
+        $fournisseurs = [
+            new Fournisseur(['code' => 'F001', 'raison_sociale' => 'SARL Médi-Équipement', 'adresse' => 'Zone industrielle, Tlemcen', 'nif' => '000213012345678', 'rc' => '13/00-0123456 B 19', 'rib' => '00799999000123456789', 'banque' => 'BNA']),
+            new Fournisseur(['code' => 'F002', 'raison_sociale' => 'EURL Bureau Plus', 'adresse' => 'Rue de la Paix, Oran']),
+        ];
+
+        return collect([[0, 'FA-2026-0142', 1530000.00, 290700.00], [0, 'FA-2026-0156', 412500.00, 78375.00], [1, '2026/88', 86000.00, 16340.00]])
+            ->map(function (array $exemple, int $index) use ($exercice, $imputation, $service, $fournisseurs) {
+                [$f, $numero, $ht, $tva] = $exemple;
+                $facture = new Facture(['numero_facture' => $numero, 'date_facture' => now()->subDays(20 - $index * 4)->toDateString(), 'date_reception' => now()->subDays(18 - $index * 4)->toDateString(),
+                    'montant_ht' => $ht, 'montant_tva' => $tva, 'montant_ttc' => $ht + $tva, 'n_bon' => 'BC-'.(310 + $index)]);
+                $facture->statut = StatutFacture::Engagee;
+                $facture->setRelation('fournisseur', $fournisseurs[$f])->setRelation('exercice', $exercice)->setRelation('imputation', $imputation)
+                    ->setRelation('service', $service)->setRelation('marche', null)
+                    ->setRelation('lignes', collect([new FactureLigne(['designation' => 'Fourniture conforme au bon de commande', 'quantite' => 1, 'prix_unitaire' => $ht, 'taux_tva' => 19])]));
+
+                return $facture;
+            });
+    }
+}
