@@ -33,6 +33,16 @@ class Fournisseur extends Model
         return $this->hasMany(Marche::class);
     }
 
+    /** Code propose a la creation : F suivi du plus grand numero existant + 1 (F0001 au depart). */
+    public static function prochainCode(): string
+    {
+        $max = static::query()->where('code', 'like', 'F%')->pluck('code')
+            ->map(fn (string $code) => preg_match('/^F(\d+)$/', $code, $m) ? (int) $m[1] : 0)
+            ->max() ?? 0;
+
+        return sprintf('F%04d', $max + 1);
+    }
+
     /** Informations fiscales et bancaires manquantes, signalees par la qualite des donnees. */
     public function champsManquants(): array
     {

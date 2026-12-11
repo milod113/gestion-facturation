@@ -66,6 +66,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/pieces/{piece}', [PieceJointeController::class, 'destroy'])->middleware('permission:factures.update')->name('pieces.destroy');
 
     Route::get('/fournisseurs/recherche', [FournisseurController::class, 'search'])->middleware('permission:factures.view')->name('fournisseurs.search');
+    Route::get('/fournisseurs/prochain-code', [FournisseurController::class, 'prochainCode'])->middleware('permission:fournisseurs.create')->name('fournisseurs.prochain-code');
     Route::post('/fournisseurs/rapide', [FournisseurController::class, 'storeQuick'])->middleware('permission:fournisseurs.create')->name('fournisseurs.quick');
     Route::get('/fournisseurs/{fournisseur}/releve', [FactureDocumentController::class, 'releve'])->middleware('permission:fournisseurs.view')->name('fournisseurs.releve');
     Route::resource('fournisseurs', FournisseurController::class)

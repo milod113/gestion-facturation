@@ -12,7 +12,7 @@ const CHAMPS_ASSISTES = { marche_id: 'Marché', service_id: 'Service', imputatio
 
 export default function FactureForm({ facture, fournisseur, services, imputations, exercices, marches, editing = false }) {
     const can = usePermissions();
-    const { data, setData, post, put, processing, errors, isDirty } = useForm({ ...facture, lignes: facture.lignes ?? [], confirmer_doublon: false });
+    const { data, setData, post, put, transform, processing, errors, isDirty } = useForm({ ...facture, lignes: facture.lignes ?? [], confirmer_doublon: false });
     const [doublons, setDoublons] = useState([]);
     const [detail, setDetail] = useState((facture.lignes ?? []).length > 0);
     const set = (key) => (value) => setData(key, value);
@@ -93,10 +93,19 @@ export default function FactureForm({ facture, fournisseur, services, imputation
         const marche = marches.find((item) => String(item.id) === String(id));
         setData((current) => ({ ...current, marche_id: id, imputation_id: current.imputation_id || marche?.imputation_id || '', service_id: current.service_id || marche?.service_id || '' }));
     };
+    // Changer de mode ne perd rien : les lignes restent en memoire et ne sont envoyees qu en mode detail.
+    // En passant au montant global, les totaux des lignes remplissent le HT et la TVA s ils sont vides.
     const toggleDetail = (value) => {
+        if (value === detail) return;
         setDetail(value);
-        setData((current) => ({ ...current, lignes: value ? (current.lignes.length ? current.lignes : [emptyLine(tauxHabituel ?? 19)]) : [] }));
+        setData((current) => {
+            if (value) return { ...current, lignes: current.lignes.length ? current.lignes : [emptyLine(tauxHabituel ?? 19)] };
+            const avecMontants = current.lignes.some((ligne) => Number(ligne.prix_unitaire) > 0);
+            if (!avecMontants || (current.montant_ht !== '' && current.montant_ht !== null && current.montant_ht !== undefined)) return current;
+            return { ...current, montant_ht: totals.ht, montant_tva: totals.tva };
+        });
     };
+    transform((current) => ({ ...current, lignes: detail ? current.lignes : [] }));
     const setLine = (index, key, value) => setData('lignes', data.lignes.map((ligne, i) => (i === index ? { ...ligne, [key]: value } : ligne)));
 
     const submit = (event) => {
@@ -113,7 +122,7 @@ export default function FactureForm({ facture, fournisseur, services, imputation
                     <SummaryRow label="Montant HT" value={money(totals.ht)} />
                     <SummaryRow label="TVA" value={money(totals.tva)} />
                     <SummaryRow label="N° facture" value={data.numero_facture} mono />
-                    <SummaryRow label="Saisie" value={detail ? `${data.lignes.length} ligne(s)` : 'Montant global'} />
+                    <SummaryRow label="Saisie" value={detail ? `${data.lignes.length} ligne(s)` : (data.lignes.some((ligne) => ligne.designation) ? `Montant global (${data.lignes.length} ligne(s) gardée(s))` : 'Montant global')} />
                 </SummaryList>
                 {doublons.length > 0 && <Doublons doublons={doublons} confirme={data.confirmer_doublon} onConfirm={(value) => setData('confirmer_doublon', value)} error={errors.doublons} />}
             </>}>
@@ -189,6 +198,11 @@ export default function FactureForm({ facture, fournisseur, services, imputation
                                 </div>
                                 {tauxHabituel !== null && <p className="mt-1.5 text-xs text-muted">Taux habituel de ce fournisseur : <span className="font-semibold text-ink">{tauxHabituel} %</span></p>}
                             </Field>
+                            {data.lignes.some((ligne) => ligne.designation) && (
+                                <p className="text-xs text-muted md:col-span-2">
+                                    Vos {data.lignes.length} ligne(s) de détail sont gardées : revenez sur « Détail des lignes » pour les retrouver. En montant global, elles ne sont pas enregistrées.
+                                </p>
+                            )}
                         </div>
                     ) : (
                         <div className="space-y-3">

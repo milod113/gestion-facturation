@@ -216,11 +216,15 @@ export function Picker({ id, items, value, onChange, error, placeholder = 'Reche
     );
 }
 
-/** Recherche d'un fournisseur (code, nom, NIF) avec creation rapide sans quitter le formulaire. */
+/**
+ * Recherche d'un fournisseur (code, nom, NIF) avec creation rapide sans quitter le formulaire.
+ * Sans saisie, la liste propose les fournisseurs des dernieres factures.
+ */
 export function FournisseurPicker({ value, initial = null, onChange, error, canCreate }) {
     const [selected, setSelected] = useState(initial);
     const [query, setQuery] = useState('');
     const [results, setResults] = useState([]);
+    const [recents, setRecents] = useState(null);
     const [loading, setLoading] = useState(false);
     const [creating, setCreating] = useState(null);
     const request = useRef(0);
@@ -228,7 +232,7 @@ export function FournisseurPicker({ value, initial = null, onChange, error, canC
     useEffect(() => { if (!value) setSelected(null); }, [value]);
     useEffect(() => {
         const term = query.trim();
-        if (term === '') { setResults([]); return undefined; }
+        if (term === '') { setResults([]); setLoading(false); return undefined; }
         const id = ++request.current;
         setLoading(true);
         const timer = setTimeout(() => {
@@ -238,38 +242,56 @@ export function FournisseurPicker({ value, initial = null, onChange, error, canC
         }, 250);
         return () => clearTimeout(timer);
     }, [query]);
+    const chargerRecents = () => {
+        if (recents !== null) return;
+        setRecents([]);
+        window.axios.get(route('fournisseurs.search')).then(({ data }) => setRecents(data)).catch(() => setRecents(null));
+    };
 
     const choose = (fournisseur) => {
         if (fournisseur === 'creer') { setCreating({ code: '', raison_sociale: query.trim(), nif: '', telephone: '' }); return; }
         setSelected(fournisseur);
         onChange(fournisseur?.id ?? '');
     };
+    const vide = query.trim() === '';
+    const liste = vide ? (recents ?? []) : results;
 
     return (
         <>
-            <Combobox value={selected} onChange={choose} onClose={() => setQuery('')} immediate by={(a, b) => (a && b && typeof a === 'object' && typeof b === 'object' ? a.id === b.id : a === b)}>
-                <div className="relative">
-                    <ComboboxInput id="fournisseur_id" className={`${inputClass(error)} pr-10`} placeholder="Rechercher par nom, code ou NIF..." autoComplete="off"
-                        displayValue={(fournisseur) => (fournisseur ? `${fournisseur.raison_sociale} · ${fournisseur.code}` : '')} onChange={(event) => setQuery(event.target.value)} />
-                    {loading && <span className="absolute inset-y-0 right-3 flex items-center"><svg className="h-4 w-4 animate-spin text-muted" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" className="opacity-25" /><path fill="currentColor" d="M4 12a8 8 0 0 1 8-8v3a5 5 0 0 0-5 5H4Z" /></svg></span>}
+            <div className="flex gap-2">
+                <div className="min-w-0 flex-1">
+                    <Combobox value={selected} onChange={choose} onClose={() => setQuery('')} immediate by={(a, b) => (a && b && typeof a === 'object' && typeof b === 'object' ? a.id === b.id : a === b)}>
+                        <div className="relative">
+                            <ComboboxInput id="fournisseur_id" className={`${inputClass(error)} pr-10`} placeholder="Rechercher par nom, code ou NIF..." autoComplete="off" onFocus={chargerRecents}
+                                displayValue={(fournisseur) => (fournisseur ? `${fournisseur.raison_sociale} · ${fournisseur.code}` : '')} onChange={(event) => setQuery(event.target.value)} />
+                            {loading && <span className="absolute inset-y-0 right-3 flex items-center"><svg className="h-4 w-4 animate-spin text-muted" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" className="opacity-25" /><path fill="currentColor" d="M4 12a8 8 0 0 1 8-8v3a5 5 0 0 0-5 5H4Z" /></svg></span>}
+                        </div>
+                        <ComboboxOptions anchor="bottom start" className="z-50 mt-1 max-h-80 w-[var(--input-width)] overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-xl empty:invisible">
+                            {vide && liste.length > 0 && <div className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted">Récemment utilisés</div>}
+                            {liste.map((fournisseur) => (
+                                <ComboboxOption key={fournisseur.id} value={fournisseur} className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm text-ink data-[focus]:bg-subtle">
+                                    <span className="w-16 shrink-0 font-mono text-xs text-muted">{fournisseur.code}</span>
+                                    <span className="flex-1 truncate">{fournisseur.raison_sociale}</span>
+                                    {fournisseur.nif && <span className="shrink-0 text-xs text-muted">NIF {fournisseur.nif}</span>}
+                                </ComboboxOption>
+                            ))}
+                            {!vide && !loading && results.length === 0 && <div className="px-3 py-2.5 text-sm text-muted">Aucun fournisseur trouvé.</div>}
+                            {canCreate && !vide && !loading && (
+                                <ComboboxOption value="creer" className="mt-1 flex cursor-pointer items-center gap-2 rounded-lg border-t border-line px-3 py-2.5 text-sm font-semibold text-brand-700 data-[focus]:bg-brand-50 dark:text-brand-300 dark:data-[focus]:bg-brand-500/10">
+                                    + Créer le fournisseur « {query.trim()} »
+                                </ComboboxOption>
+                            )}
+                        </ComboboxOptions>
+                    </Combobox>
                 </div>
-                <ComboboxOptions anchor="bottom start" className="z-50 mt-1 max-h-72 w-[var(--input-width)] overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-xl empty:invisible">
-                    {results.map((fournisseur) => (
-                        <ComboboxOption key={fournisseur.id} value={fournisseur} className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm text-ink data-[focus]:bg-subtle">
-                            <span className="w-16 shrink-0 font-mono text-xs text-muted">{fournisseur.code}</span>
-                            <span className="flex-1 truncate">{fournisseur.raison_sociale}</span>
-                            {fournisseur.nif && <span className="shrink-0 text-xs text-muted">NIF {fournisseur.nif}</span>}
-                        </ComboboxOption>
-                    ))}
-                    {query.trim() !== '' && !loading && results.length === 0 && <div className="px-3 py-2.5 text-sm text-muted">Aucun fournisseur trouvé.</div>}
-                    {canCreate && query.trim() !== '' && !loading && (
-                        <ComboboxOption value="creer" className="mt-1 flex cursor-pointer items-center gap-2 rounded-lg border-t border-line px-3 py-2.5 text-sm font-semibold text-brand-700 data-[focus]:bg-brand-50 dark:text-brand-300 dark:data-[focus]:bg-brand-500/10">
-                            + Créer le fournisseur « {query.trim()} »
-                        </ComboboxOption>
-                    )}
-                </ComboboxOptions>
-            </Combobox>
-            {creating && <QuickFournisseur initial={creating} onClose={() => setCreating(null)} onCreated={(fournisseur) => { setCreating(null); choose(fournisseur); }} />}
+                {canCreate && (
+                    <button type="button" onClick={() => setCreating({ code: '', raison_sociale: '', nif: '', telephone: '' })} className="btn-secondary shrink-0" title="Ajouter un nouveau fournisseur sans quitter la facture">
+                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" d="M12 5v14M5 12h14" /></svg>
+                        <span className="hidden sm:inline">Nouveau</span>
+                    </button>
+                )}
+            </div>
+            {creating && <QuickFournisseur initial={creating} onClose={() => setCreating(null)} onCreated={(fournisseur) => { setCreating(null); setRecents(null); choose(fournisseur); }} />}
         </>
     );
 }
@@ -278,6 +300,22 @@ function QuickFournisseur({ initial, onClose, onCreated }) {
     const [data, setData] = useState(initial);
     const [errors, setErrors] = useState({});
     const [processing, setProcessing] = useState(false);
+    const [codePropose, setCodePropose] = useState('');
+    const [proches, setProches] = useState([]);
+
+    useEffect(() => {
+        window.axios.get(route('fournisseurs.prochain-code')).then(({ data: reponse }) => setCodePropose(reponse.code)).catch(() => {});
+    }, []);
+    // Avant de creer, signale les fournisseurs qui existent deja sous un nom ou un NIF proche.
+    useEffect(() => {
+        const terme = data.nif.trim().length >= 4 ? data.nif.trim() : data.raison_sociale.trim();
+        if (terme.length < 3) { setProches([]); return undefined; }
+        const timer = setTimeout(() => {
+            window.axios.get(route('fournisseurs.search'), { params: { q: terme } }).then(({ data: liste }) => setProches(liste.slice(0, 4))).catch(() => {});
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [data.raison_sociale, data.nif]);
+
     const submit = (event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -287,10 +325,11 @@ function QuickFournisseur({ initial, onClose, onCreated }) {
             .catch((error) => setErrors(Object.fromEntries(Object.entries(error.response?.data?.errors || { code: ['Création impossible.'] }).map(([key, messages]) => [key, messages[0]]))))
             .finally(() => setProcessing(false));
     };
-    const field = (name, label, props = {}) => (
+    const field = (name, label, props = {}, hint = null) => (
         <label className="block text-sm font-medium text-ink">
             {label}
             <input value={data[name]} onChange={(event) => setData({ ...data, [name]: event.target.value })} className={`mt-1.5 ${inputClass(errors[name])}`} {...props} />
+            {hint && !errors[name] && <span className="mt-1 block text-xs font-normal text-muted">{hint}</span>}
             <InputError message={errors[name]} className="mt-1" />
         </label>
     );
@@ -300,14 +339,28 @@ function QuickFournisseur({ initial, onClose, onCreated }) {
             <form onSubmit={submit} className="space-y-4 p-6">
                 <div>
                     <h2 className="text-lg font-semibold text-ink">Nouveau fournisseur</h2>
-                    <p className="mt-1 text-sm text-muted">Les autres informations (RIB, RC, adresse) se complètent ensuite sur sa fiche.</p>
+                    <p className="mt-1 text-sm text-muted">Seule la raison sociale est obligatoire. Le RIB, le RC et l'adresse se complètent ensuite sur sa fiche.</p>
                 </div>
-                <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
-                    {field('code', 'Code', { autoFocus: true, required: true })}
-                    {field('raison_sociale', 'Raison sociale', { required: true })}
+                <div className="grid gap-4 sm:grid-cols-[1fr_140px]">
+                    {field('raison_sociale', 'Raison sociale', { autoFocus: true, required: true })}
+                    {field('code', 'Code', { placeholder: codePropose || 'Automatique' }, 'Vide : code automatique.')}
                     {field('nif', 'NIF')}
                     {field('telephone', 'Téléphone')}
                 </div>
+                {proches.length > 0 && (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm dark:border-amber-500/30 dark:bg-amber-500/10">
+                        <p className="font-semibold text-amber-800 dark:text-amber-200">Existe-t-il déjà ?</p>
+                        <ul className="mt-2 space-y-1">
+                            {proches.map((fournisseur) => (
+                                <li key={fournisseur.id} className="flex items-center gap-3">
+                                    <span className="w-14 shrink-0 font-mono text-xs text-muted">{fournisseur.code}</span>
+                                    <span className="flex-1 truncate text-ink">{fournisseur.raison_sociale}{fournisseur.nif ? <span className="text-xs text-muted"> · NIF {fournisseur.nif}</span> : null}</span>
+                                    <button type="button" onClick={() => onCreated(fournisseur)} className="shrink-0 text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300">Choisir celui-ci</button>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
                 <div className="flex justify-end gap-2">
                     <button type="button" onClick={onClose} className="btn-secondary">Annuler</button>
                     <button type="submit" disabled={processing} className="btn-primary">{processing ? 'Création…' : 'Créer et choisir'}</button>

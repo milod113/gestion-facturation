@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\StatutFacture;
+use App\Models\Facture;
 use App\Models\Fournisseur;
 use App\Models\Rappel;
 use Illuminate\Database\Eloquent\Builder;
@@ -95,7 +96,13 @@ class FournisseurController extends Controller
     {
         $terme = $request->string('q')->trim()->value();
         if ($terme === '') {
-            return response()->json([]);
+            // Sans saisie : les fournisseurs des dernieres factures enregistrees, pour aller vite.
+            $recents = Facture::query()->select('fournisseur_id')->groupBy('fournisseur_id')
+                ->orderByRaw('MAX(id) DESC')->limit(8)->pluck('fournisseur_id');
+
+            return response()->json(Fournisseur::query()->where('actif', true)->whereIn('id', $recents)
+                ->get(['id', 'code', 'raison_sociale', 'nif'])
+                ->sortBy(fn (Fournisseur $fournisseur) => $recents->search($fournisseur->id))->values());
         }
         $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $terme).'%';
 
@@ -105,9 +112,17 @@ class FournisseurController extends Controller
             ->limit(12)->get(['id', 'code', 'raison_sociale', 'nif']));
     }
 
+    public function prochainCode(): JsonResponse
+    {
+        return response()->json(['code' => Fournisseur::prochainCode()]);
+    }
+
     /** Creation rapide depuis le formulaire de facture, sans le quitter. */
     public function storeQuick(Request $request): JsonResponse
     {
+        if (blank($request->input('code'))) {
+            $request->merge(['code' => Fournisseur::prochainCode()]);
+        }
         $fournisseur = Fournisseur::create($request->validate([
             'code' => ['required', 'string', 'max:30', Rule::unique('fournisseurs', 'code')],
             'raison_sociale' => ['required', 'string', 'max:255'],
