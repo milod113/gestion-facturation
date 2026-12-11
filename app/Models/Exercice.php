@@ -16,11 +16,6 @@ class Exercice extends Model
         return ['annee' => 'integer', 'cloture_at' => 'datetime'];
     }
 
-    public function credits(): HasMany
-    {
-        return $this->hasMany(Credit::class);
-    }
-
     public function factures(): HasMany
     {
         return $this->hasMany(Facture::class);

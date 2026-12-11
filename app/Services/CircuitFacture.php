@@ -4,15 +4,15 @@ namespace App\Services;
 
 use App\Enums\StatutFacture;
 use App\Models\ActivityLog;
-use App\Models\Credit;
 use App\Models\Facture;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Fait avancer une facture dans son circuit (reçue -> ... -> payée) en appliquant les controles
- * de chaque etape, et garde la trace de chaque passage.
+ * Fait avancer une facture dans son circuit en appliquant les controles du bureau de la facturation
+ * (service fait, conformite au marche), et garde la trace de chaque passage. Les etapes tenues par les
+ * finances ne sont que notees, sans controle budgetaire : ce n est pas le role du bureau.
  */
 class CircuitFacture
 {
@@ -32,18 +32,18 @@ class CircuitFacture
         if (! $user->can($permission)) {
             $this->refuser("Vous n'avez pas le droit de faire passer une facture à « {$vers->label()} ».");
         }
-        if (! $facture->exercice->estOuvert()) {
+        // Les retours des finances (mandat de decembre, paiement...) arrivent souvent apres la cloture de l exercice.
+        if (! $facture->exercice->estOuvert() && $permission !== StatutFacture::SUIVI_FINANCES) {
             $this->refuser("L'exercice {$facture->exercice->annee} est clos : la facture ne peut plus avancer.");
         }
 
         DB::transaction(function () use ($facture, $de, $vers, $user, $donnees) {
-            // Verrouille la facture : deux engagements simultanes ne doivent pas depasser le credit.
+            // Verrouille la facture : deux verifications simultanees ne doivent pas depasser le reste a facturer du marche.
             $facture = Facture::query()->lockForUpdate()->findOrFail($facture->id);
 
             match ($vers) {
-                StatutFacture::Verifiee => $de === StatutFacture::Recue ? $this->controlerServiceFait($facture) : null,
-                StatutFacture::Engagee => $this->controlerEngagement($facture),
-                StatutFacture::Rejetee => $this->exiger($donnees, 'motif_rejet', 'Indiquez le motif du rejet du contrôle financier.'),
+                StatutFacture::Verifiee => $this->controlerVerification($facture, $de),
+                StatutFacture::Rejetee => $this->exiger($donnees, 'motif_rejet', 'Indiquez le motif du retour des finances.'),
                 StatutFacture::Mandatee => $this->exiger($donnees, 'n_mandat', 'Indiquez le numéro de mandat.') && $this->exiger($donnees, 'date_mandat', 'Indiquez la date du mandat.'),
                 StatutFacture::Payee => $this->exiger($donnees, 'date_paiement', 'Indiquez la date de paiement.'),
                 default => null,
@@ -76,43 +76,21 @@ class CircuitFacture
         $facture->etapes()->create(['de' => null, 'vers' => StatutFacture::Recue->value, 'user_id' => $user->id, 'user_name' => $user->name]);
     }
 
-    /** Pas de verification sans l attestation du service destinataire. */
-    private function controlerServiceFait(Facture $facture): void
+    /**
+     * Verifier, c est s assurer que la prestation est attestee par le service (a la premiere verification)
+     * et que la facture tient dans le marche ou le bon de commande auquel elle se rattache.
+     */
+    private function controlerVerification(Facture $facture, StatutFacture $de): void
     {
-        if (! $facture->serviceFait()) {
+        if ($de === StatutFacture::Recue && ! $facture->serviceFait()) {
             $this->refuser("Enregistrez d'abord l'attestation de service fait : le service destinataire doit confirmer la livraison ou la prestation.");
         }
-    }
-
-    /** Engager suppose une imputation, un montant, et un credit suffisant sur l exercice. */
-    private function controlerEngagement(Facture $facture): void
-    {
-        if (! $facture->imputation_id) {
-            $this->refuser("Choisissez l'imputation budgétaire de la facture avant de l'engager.");
-        }
         if ((float) $facture->montant_ttc <= 0) {
-            $this->refuser('Le montant TTC de la facture doit être supérieur à zéro pour l\'engager.');
-        }
-
-        $credit = Credit::query()->with('imputation', 'exercice')
-            ->where('exercice_id', $facture->exercice_id)->where('imputation_id', $facture->imputation_id)
-            ->lockForUpdate()->first();
-        if (! $credit) {
-            $this->refuser("Aucun crédit n'est ouvert sur l'imputation {$facture->imputation->code} pour {$facture->exercice->annee}.");
-        }
-
-        $disponible = (float) $credit->montant - $credit->engage($facture->id);
-        if ((float) $facture->montant_ttc > $disponible + 0.001) {
-            $this->refuser(sprintf(
-                'Crédit insuffisant sur %s : disponible %s DA, facture %s DA.',
-                $credit->imputation->code,
-                number_format($disponible, 2, ',', ' '),
-                number_format((float) $facture->montant_ttc, 2, ',', ' '),
-            ));
+            $this->refuser('Le montant TTC de la facture doit être supérieur à zéro.');
         }
 
         if ($facture->marche_id) {
-            $marche = $facture->marche;
+            $marche = $facture->marche()->lockForUpdate()->first();
             $reste = (float) $marche->montant - $marche->facture($facture->id);
             if ((float) $facture->montant_ttc > $reste + 0.001) {
                 $this->refuser(sprintf('Le montant dépasse le reste à facturer du %s (%s DA).', strtolower($marche->auditLabel()), number_format($reste, 2, ',', ' ')));

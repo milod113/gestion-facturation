@@ -6,19 +6,19 @@ import { Head, Link, router } from '@inertiajs/react';
 export default function Index({ bordereaux, aTransmettre }) {
     const can = usePermissions();
     return (
-        <AuthenticatedLayout header={<PageHeader eyebrow="Facturation" title="Bordereaux d'envoi au CF" description="Lots de factures engagées transmis au contrôle financier."
+        <AuthenticatedLayout header={<PageHeader eyebrow="Facturation" title="Bordereaux d'envoi aux finances" description="Lots de factures vérifiées transmis à la sous-direction des finances."
             actions={can('bordereaux.create') && <Link href={route('bordereaux.create')} className="btn-primary"><Svg>{icons.plus}</Svg>Nouveau bordereau</Link>} />}>
-            <Head title="Bordereaux CF" />
+            <Head title="Bordereaux d'envoi" />
             <div className="space-y-5 px-5 pb-14 pt-7 lg:px-10">
                 <Flash />
                 {aTransmettre > 0 && (
                     <div className="rounded-2xl border border-violet-200 bg-violet-50 px-5 py-3.5 text-sm font-semibold text-violet-800 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-200">
-                        {formatNumber(aTransmettre)} facture(s) engagée(s) attendent d'être transmises au CF.
+                        {formatNumber(aTransmettre)} facture(s) vérifiée(s) attendent d'être transmises aux finances.
                         {can('bordereaux.create') && <Link href={route('bordereaux.create')} className="ml-2 underline">Préparer un bordereau</Link>}
                     </div>
                 )}
                 <Card padded={false}>
-                    {bordereaux.data.length === 0 ? <Empty title="Aucun bordereau">Les factures engagées s'envoient au CF par bordereau.</Empty> : (
+                    {bordereaux.data.length === 0 ? <Empty title="Aucun bordereau">Les factures vérifiées s'envoient aux finances par bordereau.</Empty> : (
                         <div className="overflow-x-auto">
                             <table className="min-w-full divide-y divide-line text-sm">
                                 <thead className="bg-subtle/60 text-left text-xs font-semibold uppercase tracking-wider text-muted"><tr><th className="px-5 py-3">Bordereau</th><th className="px-4 py-3">Envoyé le</th><th className="px-4 py-3">Par</th><th className="px-4 py-3 text-right">Factures</th><th className="px-4 py-3 text-right">Total TTC</th><th className="px-4 py-3" /></tr></thead>

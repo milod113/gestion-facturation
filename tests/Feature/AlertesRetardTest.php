@@ -73,7 +73,7 @@ class AlertesRetardTest extends TestCase
 
         $this->actingAs($this->utilisateur())->put(route('admin.settings.alertes.update'), $settings)
             ->assertSessionHasErrors('email.destinataires');
-        $this->actingAs($this->utilisateur('Comptable'))->get(route('admin.settings.alertes'))->assertForbidden();
+        $this->actingAs($this->utilisateur('Chef de bureau'))->get(route('admin.settings.alertes'))->assertForbidden();
     }
 
     public function test_the_late_invoices_page_lists_them_by_step(): void
@@ -98,8 +98,8 @@ class AlertesRetardTest extends TestCase
     public function test_the_command_emails_the_chosen_recipients(): void
     {
         Notification::fake();
-        $destinataire = $this->utilisateur('Comptable');
-        $autre = $this->utilisateur('Comptable');
+        $destinataire = $this->utilisateur('Chef de bureau');
+        $autre = $this->utilisateur('Chef de bureau');
         AlertesSettings::save(['email' => ['actif' => true, 'destinataires' => [$destinataire->id]]], null);
         $this->factureDepuis(12);
 

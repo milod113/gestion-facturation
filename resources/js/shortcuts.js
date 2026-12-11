@@ -16,10 +16,10 @@ export const shortcutGroups = [
         items: [
             { keys: [['G'], ['D']], label: 'Tableau de bord', route: 'dashboard', permission: 'dashboard.view', available: true },
             { keys: [['G'], ['F']], label: 'Factures', route: 'factures.index', permission: 'factures.view', available: true },
-            { keys: [['G'], ['B']], label: 'Bordereaux CF', route: 'bordereaux.index', permission: 'bordereaux.view', available: true },
+            { keys: [['G'], ['B']], label: "Bordereaux d'envoi", route: 'bordereaux.index', permission: 'bordereaux.view', available: true },
             { keys: [['G'], ['M']], label: 'Marches et bons de commande', route: 'marches.index', permission: 'marches.view', available: true },
             { keys: [['G'], ['R']], label: 'Fournisseurs', route: 'fournisseurs.index', permission: 'fournisseurs.view', available: true },
-            { keys: [['G'], ['C']], label: 'Credits et exercices', route: 'budget.index', permission: 'budget.view', available: true },
+            { keys: [['G'], ['X']], label: 'Exercices', route: 'exercices.index', permission: 'exercices.manage', available: true },
             { keys: [['G'], ['Q']], label: 'Qualite des donnees', route: 'qualite.index', permission: 'factures.view', available: true },
             { keys: [['G'], ['E']], label: 'Rapports officiels (etats a imprimer)', route: 'rapports.index', permission: 'factures.view', available: true },
             { keys: [['G'], ['T']], label: 'Factures en retard', route: 'retards.index', permission: 'factures.view', available: true },
@@ -35,7 +35,7 @@ export const shortcutGroups = [
         items: [
             { keys: [['Ctrl', 'K']], label: 'Recherche globale', hint: 'Trouver une facture, un fournisseur, un marche, un bordereau ou une page', available: true },
             { keys: [['N'], ['F']], label: 'Nouvelle facture', route: 'factures.create', permission: 'factures.create', available: true },
-            { keys: [['N'], ['B']], label: 'Nouveau bordereau CF', route: 'bordereaux.create', permission: 'bordereaux.create', available: true },
+            { keys: [['N'], ['B']], label: "Nouveau bordereau d'envoi", route: 'bordereaux.create', permission: 'bordereaux.create', available: true },
             { keys: [['N'], ['M']], label: 'Nouveau marche ou bon de commande', route: 'marches.create', permission: 'marches.create', available: true },
             { keys: [['N'], ['R']], label: 'Nouveau fournisseur', route: 'fournisseurs.create', permission: 'fournisseurs.create', available: true },
             { keys: [['?']], label: 'Afficher l aide des raccourcis', route: 'help', available: true },

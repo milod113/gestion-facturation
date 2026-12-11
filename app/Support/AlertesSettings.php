@@ -21,9 +21,9 @@ class AlertesSettings
     /** Etapes surveillees et seuil par defaut, en jours passes a l etape. */
     public const SEUILS = [
         'recue' => 7,
-        'verifiee' => 10,
-        'engagee' => 7,
-        'transmise_cf' => 15,
+        'verifiee' => 5,
+        'transmise' => 15,
+        'engagee' => 10,
         'visee' => 10,
         'rejetee' => 7,
         'mandatee' => 30,

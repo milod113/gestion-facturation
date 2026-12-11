@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Enums\StatutFacture;
 use App\Models\ActivityLog;
-use App\Models\Credit;
 use App\Models\Exercice;
 use App\Models\Facture;
 use App\Models\Fournisseur;
@@ -124,10 +123,10 @@ class FactureController extends Controller
             'actions' => collect($facture->statut->transitions())
                 ->filter(fn (string $permission) => $user->can($permission))
                 ->keys()
-                ->reject(fn (string $statut) => $statut === StatutFacture::TransmiseCf->value && ! $user->can('bordereaux.create'))
+                // La transmission aux finances se fait par bordereau, pas depuis la fiche.
+                ->reject(fn (string $statut) => $statut === StatutFacture::Transmise->value)
                 ->map(fn (string $statut) => ['statut' => $statut, 'label' => StatutFacture::from($statut)->actionLabel()])
                 ->values(),
-            'budget' => $this->budget($facture),
             'historique' => ActivityLog::query()->where('subject_type', 'Facture')->where('subject_id', $facture->id)->latest('id')->limit(50)
                 ->get(['id', 'user_name', 'event', 'old_values', 'new_values', 'motif', 'created_at']),
             'rappels' => Rappel::enCoursSurFiche($facture, $user),
@@ -245,28 +244,6 @@ class FactureController extends Controller
 
             return $ht + round($ht * (float) $ligne['taux_tva'] / 100, 2);
         }), 2);
-    }
-
-    /** Credit de l imputation sur l exercice, avec ce qui est deja engage et ce qu il resterait apres cette facture. */
-    private function budget(Facture $facture): ?array
-    {
-        if (! $facture->imputation_id) {
-            return null;
-        }
-        $credit = Credit::query()->where('exercice_id', $facture->exercice_id)->where('imputation_id', $facture->imputation_id)->first();
-        if (! $credit) {
-            return ['credit' => null];
-        }
-        $engage = $credit->engage($facture->id);
-        $compte = $facture->statut->consommeCredit() ? (float) $facture->montant_ttc : 0;
-
-        return [
-            'credit' => (float) $credit->montant,
-            'engage_autres' => $engage,
-            'cette_facture' => (float) $facture->montant_ttc,
-            'disponible' => (float) $credit->montant - $engage - $compte,
-            'disponible_si_engagee' => (float) $credit->montant - $engage - (float) $facture->montant_ttc,
-        ];
     }
 
     /** Filtres de la liste (exercice en cours par defaut, "tous" pour tous les exercices). */

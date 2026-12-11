@@ -68,7 +68,7 @@ Artisan::command('demo:supprimer {--force : ne pas demander de confirmation}', f
             }
         }
         // Ordre : d abord ce qui reference les autres tables (lignes, etapes et pieces suivent les factures).
-        foreach (['rappels', 'bordereaux', 'factures', 'credits', 'marches', 'fournisseurs', 'imputations', 'services', 'exercices'] as $table) {
+        foreach (['rappels', 'bordereaux', 'factures', 'marches', 'fournisseurs', 'imputations', 'services', 'exercices'] as $table) {
             foreach (array_chunk($crees[$table] ?? [], 1000) as $ids) {
                 $db($table)->whereIn('id', $ids)->delete();
             }

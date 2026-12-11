@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Enums\StatutFacture;
-use App\Http\Controllers\BudgetController;
 use App\Models\Exercice;
 use App\Models\Facture;
 use App\Models\Imputation;
@@ -13,7 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
- * Donnees des rapports officiels imprimes (situation des credits, etat des mandats, etat des dettes).
+ * Donnees des rapports officiels imprimes (etat des factures mandatees, etat des dettes fournisseurs).
  * Les vues PDF ne recoivent que des tableaux simples, ce qui permet aussi l apercu avec des donnees d exemple.
  */
 class RapportsOfficiels
@@ -21,25 +20,9 @@ class RapportsOfficiels
     /** Tranches d anciennete des dettes, en jours depuis la reception. */
     public const TRANCHES = [[0, 30, '0 à 30 jours'], [31, 60, '31 à 60 jours'], [61, 90, '61 à 90 jours'], [91, null, 'Plus de 90 jours']];
 
-    /** Situation des credits de l exercice, groupee par chapitre avec sous-totaux. */
-    public static function credits(Exercice $exercice): array
-    {
-        $lignes = collect(BudgetController::situation($exercice));
-        $chapitres = $lignes->groupBy(fn (array $ligne) => trim((string) $ligne['imputation']['chapitre']) ?: 'Sans chapitre')
-            ->sortKeys()
-            ->map(fn (Collection $groupe, string $chapitre) => ['libelle' => $chapitre, 'lignes' => $groupe->values()->all(), 'totaux' => self::totauxCredits($groupe)])
-            ->values()->all();
-
-        return [
-            'titre' => 'Situation des crédits',
-            'sousTitre' => "Exercice {$exercice->annee}".($exercice->estOuvert() ? '' : ' (clos)').' · situation au '.now()->format('d/m/Y'),
-            'chapitres' => $chapitres,
-            'totaux' => self::totauxCredits($lignes),
-        ];
-    }
-
     /**
-     * Mandats emis, dans l ordre des dates et des numeros, avec un recapitulatif par imputation.
+     * Factures dont le bureau a note le mandat (retour des finances), dans l ordre des dates et des
+     * numeros de mandat, avec un recapitulatif par imputation.
      *
      * @param  array{exercice_id?: int, du?: string, au?: string, imputation_id?: int, service_id?: int}  $filtres
      */
@@ -78,8 +61,8 @@ class RapportsOfficiels
         $total = array_sum(array_column($lignes, 'montant'));
 
         return [
-            'titre' => 'État des mandats émis',
-            'sousTitre' => self::description($filtres, 'Mandats'),
+            'titre' => 'État des factures mandatées',
+            'sousTitre' => self::description($filtres, 'Mandats notés'),
             'lignes' => $lignes,
             'recapitulatif' => $recapitulatif,
             'total' => $total,
@@ -170,17 +153,6 @@ class RapportsOfficiels
             'nombre' => ($dans = $lignes->filter(fn (array $ligne) => $ligne['jours'] >= $tranche[0] && ($tranche[1] === null || $ligne['jours'] <= $tranche[1])))->count(),
             'montant' => $dans->sum('montant'),
         ], self::TRANCHES);
-    }
-
-    private static function totauxCredits(Collection $lignes): array
-    {
-        $totaux = [];
-        foreach (['ouvert', 'engage', 'mandate', 'en_attente', 'disponible'] as $cle) {
-            $totaux[$cle] = $lignes->sum($cle);
-        }
-        $totaux['taux'] = $totaux['ouvert'] > 0 ? round($totaux['engage'] / $totaux['ouvert'] * 100, 1) : null;
-
-        return $totaux;
     }
 
     private static function description(array $filtres, string $objet, bool $avecPeriode = true): string

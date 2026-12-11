@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Imputation budgetaire (chapitre / article) sur laquelle une depense est engagee. */
+/** Imputation budgetaire (chapitre / article) indiquee sur la facture et reportee sur le bordereau d envoi. */
 class Imputation extends Model
 {
     use Audited, HasFactory;
@@ -19,11 +19,6 @@ class Imputation extends Model
     protected function casts(): array
     {
         return ['actif' => 'boolean'];
-    }
-
-    public function credits(): HasMany
-    {
-        return $this->hasMany(Credit::class);
     }
 
     public function factures(): HasMany

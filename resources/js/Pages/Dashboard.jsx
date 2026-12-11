@@ -15,7 +15,7 @@ const KPI_TONES = {
     gold: { bar: 'from-gold-300 to-gold-500', chip: 'from-gold-300 to-gold-500 shadow-glow', value: 'text-ink' },
 };
 
-export default function Dashboard({ exercice, exercices, indicateurs, circuit, parMois, topFournisseurs, parService, budget, bloquees, nombreEnRetard, rappels }) {
+export default function Dashboard({ exercice, exercices, indicateurs, circuit, parMois, topFournisseurs, parService, marches, bloquees, nombreEnRetard, rappels }) {
     const can = usePermissions();
     const user = usePage().props.auth.user;
     const exerciceParams = exercice ? { exercice_id: exercice.id } : {};
@@ -37,11 +37,11 @@ export default function Dashboard({ exercice, exercices, indicateurs, circuit, p
                 <Flash />
 
                 <section className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
-                    <Kpi icon={icons.receipt} tone="brand" label="En cours de traitement" value={indicateurs.en_cours.montant} format={moneyShort} detail={`${formatNumber(indicateurs.en_cours.nombre)} facture(s) non payée(s)`} href={route('factures.index', exerciceParams)} />
+                    <Kpi icon={icons.receipt} tone="brand" label="Au bureau" value={indicateurs.au_bureau.montant} format={moneyShort} detail={`${formatNumber(indicateurs.au_bureau.nombre)} facture(s) à traiter`} href={route('factures.index', exerciceParams)} />
                     <Kpi icon={icons.stamp} tone={indicateurs.service_fait_attente ? 'amber' : 'brand'} label="Service fait en attente" value={indicateurs.service_fait_attente} detail="Factures reçues sans attestation" href={route('factures.index', { ...exerciceParams, statut: 'recue', service_fait: 'non' })} />
-                    <Kpi icon={icons.alert} tone={indicateurs.rejetees.nombre ? 'red' : 'brand'} label="Rejetées par le CF" value={indicateurs.rejetees.nombre} detail={money(indicateurs.rejetees.montant)} href={route('factures.index', { ...exerciceParams, statut: 'rejetee' })} />
-                    <Kpi icon={icons.wallet} tone="emerald" label="Mandaté sur l'exercice" value={indicateurs.mandate.montant} format={moneyShort} detail={`${formatNumber(indicateurs.mandate.nombre)} facture(s)`} />
-                    <Kpi icon={icons.clock} tone="gold" label="Délai réception → mandat" value={indicateurs.delai_moyen ?? 0} format={(v) => (indicateurs.delai_moyen === null ? '—' : `${v.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} j`)} detail="Moyenne sur les factures mandatées" />
+                    <Kpi icon={icons.send} tone={indicateurs.a_transmettre.nombre ? 'gold' : 'brand'} label="À transmettre aux finances" value={indicateurs.a_transmettre.nombre} detail={`${money(indicateurs.a_transmettre.montant)} vérifiés`} href={can('bordereaux.create') ? route('bordereaux.create') : route('factures.index', { ...exerciceParams, statut: 'verifiee' })} />
+                    <Kpi icon={icons.alert} tone={indicateurs.rejetees.nombre ? 'red' : 'brand'} label="Retournées par les finances" value={indicateurs.rejetees.nombre} detail={money(indicateurs.rejetees.montant)} href={route('factures.index', { ...exerciceParams, statut: 'rejetee' })} />
+                    <Kpi icon={icons.clock} tone="emerald" label="Délai réception → transmission" value={indicateurs.delai_moyen ?? 0} format={(v) => (indicateurs.delai_moyen === null ? '—' : `${v.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} j`)} detail="Délai moyen du bureau" />
                 </section>
 
                 <Card title="Circuit des factures" subtitle={exercice ? `Exercice ${exercice.annee} · de la réception au paiement` : 'Aucun exercice'}>
@@ -91,14 +91,14 @@ export default function Dashboard({ exercice, exercices, indicateurs, circuit, p
                         </div>
                     </Card>
 
-                    <Card title="Crédits les plus consommés" subtitle="Part engagée du crédit ouvert" actions={can('budget.view') && <Link href={route('budget.index', exerciceParams)} className="group inline-flex items-center gap-1 text-sm font-semibold text-brand-700 dark:text-brand-300">Budget<Svg className="h-3.5 w-3.5 transition group-hover:translate-x-0.5">{icons.arrow}</Svg></Link>}>
-                        {budget.length === 0 ? <p className="text-sm text-muted">Aucun crédit ouvert sur l'exercice.</p> : (
+                    <Card title="Marchés les plus consommés" subtitle="Part déjà facturée des marchés et bons de commande en cours" actions={can('marches.view') && <Link href={route('marches.index', { statut: 'en_cours' })} className="group inline-flex items-center gap-1 text-sm font-semibold text-brand-700 dark:text-brand-300">Marchés<Svg className="h-3.5 w-3.5 transition group-hover:translate-x-0.5">{icons.arrow}</Svg></Link>}>
+                        {marches.length === 0 ? <p className="text-sm text-muted">Aucun marché en cours.</p> : (
                             <ul className="stagger space-y-4">
-                                {budget.map((ligne) => (
-                                    <li key={ligne.imputation.id}>
-                                        <div className="flex items-baseline justify-between gap-3 text-sm"><span className="truncate"><span className="rounded-md bg-subtle px-1.5 py-0.5 font-mono text-[11px] font-semibold text-ink">{ligne.imputation.code}</span> <span className="text-muted">{ligne.imputation.libelle}</span></span><span className={`shrink-0 font-display font-extrabold tabular-nums ${ligne.taux >= 90 ? 'text-red-600' : 'text-ink'}`}>{ligne.taux} %</span></div>
-                                        <div className="mt-2"><Progress value={ligne.taux} /></div>
-                                        <p className="mt-1 text-xs text-muted">Disponible : <span className={ligne.disponible < 0 ? 'font-semibold text-red-600' : ''}>{money(ligne.disponible)}</span></p>
+                                {marches.map((marche) => (
+                                    <li key={marche.id}>
+                                        <div className="flex items-baseline justify-between gap-3 text-sm"><Link href={route('marches.show', marche.id)} className="min-w-0 truncate font-semibold text-ink hover:text-brand-700 dark:hover:text-brand-300">{marche.libelle} <span className="font-normal text-muted">{marche.fournisseur}</span></Link><span className={`shrink-0 font-display font-extrabold tabular-nums ${marche.taux >= 90 ? 'text-red-600' : 'text-ink'}`}>{marche.taux} %</span></div>
+                                        <div className="mt-2"><Progress value={marche.taux} /></div>
+                                        <p className="mt-1 text-xs text-muted">Reste à facturer : <span className={marche.montant - marche.facture < 0 ? 'font-semibold text-red-600' : ''}>{money(marche.montant - marche.facture)}</span></p>
                                     </li>
                                 ))}
                             </ul>
@@ -182,7 +182,7 @@ function Hero({ user, exercice, exercices, indicateurs, nombreEnRetard, taux, pa
                     <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.2em] text-gold-300"><span className="h-px w-6 bg-gold-300/70" />{date}</p>
                     <h1 className="mt-3 text-3xl font-extrabold leading-tight sm:text-4xl">{salut}, <span className="text-gold-gradient">{user.name.split(' ')[0]}</span></h1>
                     <p className="mt-3 max-w-xl text-sm leading-6 text-brand-100/80 sm:text-base">
-                        <strong className="font-semibold text-white">{formatNumber(indicateurs.en_cours.nombre)} factures</strong> sont en cours de traitement pour <strong className="font-semibold text-white">{moneyShort(indicateurs.en_cours.montant)}</strong>
+                        <strong className="font-semibold text-white">{formatNumber(indicateurs.au_bureau.nombre)} factures</strong> sont au bureau pour <strong className="font-semibold text-white">{moneyShort(indicateurs.au_bureau.montant)}</strong>, et <strong className="font-semibold text-white">{formatNumber(indicateurs.chez_finances.nombre)}</strong> attendent le retour des finances
                         {exercice ? <> sur l'exercice {exercice.annee}</> : null}.
                     </p>
                     <div className="mt-6 flex flex-wrap items-center gap-2.5">

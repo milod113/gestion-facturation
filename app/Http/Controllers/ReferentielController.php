@@ -18,7 +18,7 @@ class ReferentielController extends Controller
     {
         return Inertia::render('Referentiels/Index', [
             'services' => Service::query()->withCount('factures')->orderBy('code')->get(),
-            'imputations' => Imputation::query()->withCount('factures', 'credits')->orderBy('code')->get(),
+            'imputations' => Imputation::query()->withCount('factures')->orderBy('code')->get(),
         ]);
     }
 
@@ -40,8 +40,8 @@ class ReferentielController extends Controller
     public function destroy(string $type, int $id): RedirectResponse
     {
         $enregistrement = $this->modele($type)::query()->findOrFail($id);
-        if ($enregistrement->factures()->exists() || ($enregistrement instanceof Imputation && $enregistrement->credits()->exists())) {
-            return back()->with('error', 'Déjà utilisé par des factures ou des crédits : désactivez-le plutôt.');
+        if ($enregistrement->factures()->exists()) {
+            return back()->with('error', 'Déjà utilisé par des factures : désactivez-le plutôt.');
         }
         $enregistrement->delete();
 

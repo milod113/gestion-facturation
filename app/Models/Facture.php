@@ -113,7 +113,7 @@ class Facture extends Model
         return 'Facture '.$this->numero_facture;
     }
 
-    /** Les montants et les references ne changent plus une fois la facture engagee (sauf apres un rejet du CF). */
+    /** Les montants et les references ne changent plus une fois la facture transmise aux finances (sauf apres un retour). */
     public function estModifiable(): bool
     {
         return $this->statut->modifiable() && ($this->exercice?->estOuvert() ?? true);

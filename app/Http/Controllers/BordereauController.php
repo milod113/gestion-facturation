@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Bordereaux d envoi des factures engagees au controle financier. */
+/** Bordereaux d envoi des factures verifiees par le bureau a la sous-direction des finances. */
 class BordereauController extends Controller
 {
     public function index(): Response
@@ -23,7 +23,7 @@ class BordereauController extends Controller
         return Inertia::render('Bordereaux/Index', [
             'bordereaux' => Bordereau::query()->with('creator:id,name')->withCount('factures')->withSum('factures', 'montant_ttc')
                 ->latest('date_envoi')->latest('id')->paginate(30),
-            'aTransmettre' => Facture::query()->where('statut', StatutFacture::Engagee->value)->count(),
+            'aTransmettre' => Facture::query()->where('statut', StatutFacture::Verifiee->value)->count(),
         ]);
     }
 
@@ -32,7 +32,7 @@ class BordereauController extends Controller
         $exercice = Exercice::courant();
 
         return Inertia::render('Bordereaux/Create', [
-            'factures' => Facture::query()->where('statut', StatutFacture::Engagee->value)
+            'factures' => Facture::query()->where('statut', StatutFacture::Verifiee->value)
                 ->with('fournisseur:id,code,raison_sociale', 'imputation:id,code', 'exercice:id,annee')
                 ->orderBy('exercice_id')->orderBy('date_reception')
                 ->get(['id', 'numero_facture', 'fournisseur_id', 'imputation_id', 'exercice_id', 'date_facture', 'montant_ttc']),
@@ -48,8 +48,8 @@ class BordereauController extends Controller
             'destinataire' => ['required', 'string', 'max:255'],
             'observation' => ['nullable', 'string', 'max:1000'],
             'factures' => ['required', 'array', 'min:1'],
-            'factures.*' => ['integer', Rule::exists('factures', 'id')->where('statut', StatutFacture::Engagee->value)],
-        ], ['factures.required' => 'Cochez au moins une facture engagée.', 'factures.*.exists' => 'Une des factures n\'est plus engagée : rechargez la page.']);
+            'factures.*' => ['integer', Rule::exists('factures', 'id')->where('statut', StatutFacture::Verifiee->value)],
+        ], ['factures.required' => 'Cochez au moins une facture vérifiée.', 'factures.*.exists' => 'Une des factures n\'est plus « vérifiée » : rechargez la page.']);
 
         $factures = Facture::query()->with('exercice', 'imputation', 'marche')->whereKey($donnees['factures'])->get();
         if ($factures->pluck('exercice_id')->unique()->count() > 1) {
@@ -67,13 +67,13 @@ class BordereauController extends Controller
             ]);
             $bordereau->factures()->attach($factures->pluck('id'));
             foreach ($factures as $facture) {
-                $circuit->avancer($facture, StatutFacture::TransmiseCf, $request->user(), ['commentaire' => "Bordereau n° {$bordereau->numero}"]);
+                $circuit->avancer($facture, StatutFacture::Transmise, $request->user(), ['commentaire' => "Bordereau n° {$bordereau->numero}"]);
             }
 
             return $bordereau;
         });
 
-        return redirect()->route('bordereaux.show', $bordereau)->with('success', "Bordereau n° {$bordereau->numero} créé : {$factures->count()} facture(s) transmise(s) au CF.");
+        return redirect()->route('bordereaux.show', $bordereau)->with('success', "Bordereau n° {$bordereau->numero} créé : {$factures->count()} facture(s) transmise(s) aux finances.");
     }
 
     public function show(Bordereau $bordereau): Response

@@ -47,11 +47,11 @@ class QualiteController extends Controller
         $nonPayees = fn () => Facture::query()->where('statut', '!=', StatutFacture::Payee->value);
 
         return [
-            'sans_imputation' => ['label' => 'Factures sans imputation', 'description' => 'Elles ne pourront pas être engagées.', 'gravite' => 'erreur', 'entite' => 'facture',
+            'sans_imputation' => ['label' => 'Factures sans imputation', 'description' => 'L\'imputation doit figurer sur le bordereau d\'envoi aux finances.', 'gravite' => 'erreur', 'entite' => 'facture',
                 'query' => fn () => $nonPayees()->whereNull('imputation_id')],
             'montant_nul' => ['label' => 'Factures à montant nul', 'description' => 'Montant TTC égal à zéro.', 'gravite' => 'erreur', 'entite' => 'facture',
                 'query' => fn () => Facture::query()->where('montant_ttc', '<=', 0)],
-            'rejetees' => ['label' => 'Rejetées par le CF', 'description' => 'À corriger puis à réengager.', 'gravite' => 'attention', 'entite' => 'facture',
+            'rejetees' => ['label' => 'Retournées par les finances', 'description' => 'À corriger, revérifier puis renvoyer par bordereau.', 'gravite' => 'attention', 'entite' => 'facture',
                 'query' => fn () => Facture::query()->where('statut', StatutFacture::Rejetee->value)],
             'bloquees' => ['label' => 'Factures en retard', 'description' => 'Restées à la même étape au-delà du seuil fixé (Paramètres › Alertes).', 'gravite' => 'attention', 'entite' => 'facture',
                 'query' => fn () => AlertesSettings::requeteRetards()],
@@ -59,7 +59,7 @@ class QualiteController extends Controller
                 'query' => fn () => DetecteurDoublons::requeteQualite()],
             'sans_service' => ['label' => 'Factures sans service', 'description' => 'Service destinataire non renseigné.', 'gravite' => 'info', 'entite' => 'facture',
                 'query' => fn () => Facture::query()->whereNull('service_id')],
-            'fournisseurs_incomplets' => ['label' => 'Fournisseurs incomplets', 'description' => 'NIF, RC ou RIB manquant (nécessaires au mandatement).', 'gravite' => 'info', 'entite' => 'fournisseur',
+            'fournisseurs_incomplets' => ['label' => 'Fournisseurs incomplets', 'description' => 'NIF, RC ou RIB manquant (exigés par les finances pour le mandatement).', 'gravite' => 'info', 'entite' => 'fournisseur',
                 'query' => fn () => Fournisseur::query()->where('actif', true)->where(fn (Builder $query) => $query
                     ->whereNull('nif')->orWhere('nif', '')->orWhereNull('rc')->orWhere('rc', '')->orWhereNull('rib')->orWhere('rib', ''))],
         ];

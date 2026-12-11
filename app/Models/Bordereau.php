@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
-/** Bordereau d envoi d un lot de factures engagees au controle financier. */
+/** Bordereau d envoi d un lot de factures verifiees a la sous-direction des finances. */
 class Bordereau extends Model
 {
     use Audited;
@@ -15,6 +15,9 @@ class Bordereau extends Model
     protected $table = 'bordereaux';
 
     protected string $auditLabelColumn = 'numero';
+
+    /** Destinataire propose par defaut sur un nouveau bordereau. */
+    public const DESTINATAIRE = 'Monsieur le Sous-directeur des finances';
 
     protected $fillable = ['numero', 'exercice_id', 'date_envoi', 'destinataire', 'observation'];
 

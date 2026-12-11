@@ -157,7 +157,7 @@ export default function FactureForm({ facture, fournisseur, services, imputation
                 <Field label="Service destinataire" name="service_id" error={errors.service_id}>
                     <Picker id="service_id" items={services} value={data.service_id} onChange={set('service_id')} error={errors.service_id} describe={(service) => [service.code, service.nom]} />
                 </Field>
-                <Field label="Imputation budgétaire" name="imputation_id" error={errors.imputation_id} hint="Obligatoire pour engager la facture.">
+                <Field label="Imputation budgétaire" name="imputation_id" error={errors.imputation_id} hint="Reportée sur le bordereau d'envoi aux finances.">
                     <Picker id="imputation_id" items={imputations} value={data.imputation_id} onChange={set('imputation_id')} error={errors.imputation_id} describe={(imputation) => [imputation.code, imputation.libelle]} emptyLabel="Aucune imputation : créez-les dans Référentiels." />
                 </Field>
                 <Field label="Marché / bon de commande" name="marche_id" error={errors.marche_id} hint={data.fournisseur_id ? `${marchesDuFournisseur.length} en cours pour ce fournisseur.` : 'Choisissez d abord le fournisseur.'}>

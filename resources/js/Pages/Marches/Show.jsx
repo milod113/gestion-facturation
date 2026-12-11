@@ -52,7 +52,7 @@ export default function Show({ marche, facture, factures, rappels }) {
                             <Progress value={taux} />
                             <dl className="mt-4 space-y-2 text-sm">
                                 <div className="flex justify-between gap-4"><dt className="text-muted">Montant</dt><dd className="font-medium tabular-nums">{money(marche.montant)}</dd></div>
-                                <div className="flex justify-between gap-4"><dt className="text-muted">Facturé (engagé et au-delà)</dt><dd className="font-medium tabular-nums">{money(facture)}</dd></div>
+                                <div className="flex justify-between gap-4"><dt className="text-muted">Facturé (factures vérifiées)</dt><dd className="font-medium tabular-nums">{money(facture)}</dd></div>
                                 <div className="flex justify-between gap-4"><dt className="text-muted">Reste à facturer</dt><dd className="font-bold tabular-nums">{money(reste)}</dd></div>
                             </dl>
                         </Card>

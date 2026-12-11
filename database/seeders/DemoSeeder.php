@@ -11,7 +11,7 @@ use RuntimeException;
 
 /**
  * Jeu de donnees de demonstration realiste : 3 exercices (2 clos), ~150 fournisseurs, ~2 600 factures
- * a toutes les etapes du circuit, marches, bordereaux, credits, rejets, retards et quelques doublons.
+ * a toutes les etapes du circuit, marches, bordereaux, retours des finances, retards et quelques doublons.
  *
  * Les identifiants crees sont notes dans le parametre « demo » : « php artisan demo:supprimer »
  * enleve exactement ces donnees (a faire avant l import des vraies factures).
@@ -77,7 +77,7 @@ class DemoSeeder extends Seeder
         'Discordance entre le montant de la facture et le bon de commande.',
         'RIB du fournisseur absent du dossier.',
         'Imputation budgétaire erronée.',
-        'Facture non visée par la DMM : pièces justificatives manquantes.',
+        'Bon de livraison manquant dans le dossier.',
     ];
 
     private CarbonImmutable $aujourdhui;
@@ -306,7 +306,7 @@ class DemoSeeder extends Seeder
 
                 // Exercice clos : les dossiers de fin d annee sont mandates et payes jusqu a mi-janvier, avant la cloture du 20.
                 $this->circuit($facture, $etapes, $transmissions, $exercice['clos'] ? CarbonImmutable::create($annee + 1, 1, 15) : $this->aujourdhui, $exercice['clos']);
-                // Une facture sans imputation ne peut pas etre engagee : seulement a l etape « reçue ».
+                // Une facture sans imputation n est pas transmise aux finances : seulement a l etape « reçue ».
                 if ($facture['statut'] === 'recue' && mt_rand(1, 100) <= 15) {
                     $facture['imputation_id'] = null;
                 }
@@ -329,7 +329,6 @@ class DemoSeeder extends Seeder
         $this->crees['factures'] = array_column($factures, 'id');
 
         $this->bordereaux($transmissions, $exercices);
-        $this->credits($factures, $exercices, $imputations);
         $this->montantsMarches();
     }
 
@@ -369,46 +368,47 @@ class DemoSeeder extends Seeder
         }
         $ajouter('recue', 'verifiee', $verifiee);
 
-        $engagee = $suivante($verifiee, 1, 7);
-        if ($engagee->gt($limite)) {
-            return;
-        }
-        $ajouter('verifiee', 'engagee', $engagee);
-
+        // Le bureau transmet aux finances par bordereau, le dimanche et le mercredi. Un dossier sur seize lui revient.
+        $pret = $verifiee;
         for ($passage = 0; $passage < 2; $passage++) {
-            // Les envois au CF partent le dimanche et le mercredi, par bordereau.
-            $transmise = $suivante($engagee, 1, 5);
+            $transmise = $suivante($pret, 1, 5);
             while (! in_array($transmise->dayOfWeek, [0, 3], true)) {
                 $transmise = $transmise->addDay();
             }
             if ($transmise->gt($limite)) {
                 return;
             }
-            $ajouter('engagee', 'transmise_cf', $transmise);
+            $ajouter('verifiee', 'transmise', $transmise);
             $transmissions[$transmise->toDateString()][] = $facture['id'];
 
-            $reponse = $suivante($transmise, 3, 14);
+            $reponse = $suivante($transmise, 3, 12);
             if ($reponse->gt($limite)) {
                 return;
             }
             if ($passage === 0 && mt_rand(1, 100) <= 6) {
                 $motif = $this->choisir(self::MOTIFS_REJET);
                 $facture['motif_rejet'] = $motif;
-                $ajouter('transmise_cf', 'rejetee', $reponse, $motif);
-                $engagee = $suivante($reponse, 4, 15);
-                if (mt_rand(1, 100) > ($clos ? 95 : 70) || $engagee->gt($limite)) {
+                $ajouter('transmise', 'rejetee', $reponse, $motif);
+                $pret = $suivante($reponse, 4, 15);
+                if (mt_rand(1, 100) > ($clos ? 95 : 70) || $pret->gt($limite)) {
                     return;
                 }
-                $ajouter('rejetee', 'engagee', $engagee, 'Dossier complété.');
+                $ajouter('rejetee', 'verifiee', $pret, 'Dossier corrigé.');
 
                 continue;
             }
-            $ajouter('transmise_cf', 'visee', $reponse);
+            $ajouter('transmise', 'engagee', $reponse);
             break;
         }
-        if ($facture['statut'] !== 'visee') {
+        if ($facture['statut'] !== 'engagee') {
             return;
         }
+
+        $visee = $suivante($facture['statut_at'], 2, 10);
+        if ($visee->gt($limite)) {
+            return;
+        }
+        $ajouter('engagee', 'visee', $visee);
 
         $mandatee = $suivante($facture['statut_at'], 2, 12);
         if ($mandatee->gt($limite)) {
@@ -428,7 +428,7 @@ class DemoSeeder extends Seeder
     /** Quelques doubles saisies, pour la detection des doublons et la page Qualite. */
     private function doublons(array &$factures, array &$etapes, int &$id): void
     {
-        $recentes = array_values(array_filter($factures, fn ($f) => in_array($f['statut'], ['recue', 'verifiee', 'engagee'], true) && $f['montant_ttc'] > 0));
+        $recentes = array_values(array_filter($factures, fn ($f) => in_array($f['statut'], ['recue', 'verifiee'], true) && $f['montant_ttc'] > 0));
         foreach (array_slice($this->melanger($recentes), 0, $this->volumes['doublons']) as $index => $original) {
             $id++;
             $quand = CarbonImmutable::parse($original['date_reception'])->addDays(mt_rand(1, 10));
@@ -457,7 +457,7 @@ class DemoSeeder extends Seeder
         }
     }
 
-    /** Un bordereau par jour d envoi au controle financier. */
+    /** Un bordereau par jour d envoi aux finances. */
     private function bordereaux(array $transmissions, array $exercices): void
     {
         ksort($transmissions);
@@ -473,38 +473,11 @@ class DemoSeeder extends Seeder
                     continue;
                 }
                 $bordereauId = DB::table('bordereaux')->insertGetId([
-                    'numero' => $numero, 'exercice_id' => $exerciceId, 'date_envoi' => $date, 'destinataire' => 'Monsieur le Contrôleur financier',
+                    'numero' => $numero, 'exercice_id' => $exerciceId, 'date_envoi' => $date, 'destinataire' => \App\Models\Bordereau::DESTINATAIRE,
                     'created_by' => $this->adminId, 'updated_by' => $this->adminId, 'created_at' => $date.' 11:00:00', 'updated_at' => $date.' 11:00:00',
                 ]);
                 $this->crees['bordereaux'][] = $bordereauId;
                 DB::table('bordereau_facture')->insert($groupe->map(fn ($id) => ['bordereau_id' => $bordereauId, 'facture_id' => $id])->all());
-            }
-        }
-    }
-
-    /** Credits ouverts un peu au-dessus de ce qui est engage ; deux lignes presque epuisees sur l exercice en cours. */
-    private function credits(array $factures, array $exercices, array $imputations): void
-    {
-        $consommateurs = ['engagee', 'transmise_cf', 'visee', 'rejetee', 'mandatee', 'payee'];
-        $engage = [];
-        foreach ($factures as $facture) {
-            if ($facture['imputation_id'] && in_array($facture['statut'], $consommateurs, true)) {
-                $engage[$facture['exercice_id']][$facture['imputation_id']] = ($engage[$facture['exercice_id']][$facture['imputation_id']] ?? 0) + $facture['montant_ttc'];
-            }
-        }
-        foreach ($exercices as $exercice) {
-            foreach (array_values($imputations) as $rang => $imputationId) {
-                if (DB::table('credits')->where('exercice_id', $exercice['id'])->where('imputation_id', $imputationId)->exists()) {
-                    continue;
-                }
-                $deja = $engage[$exercice['id']][$imputationId] ?? 0;
-                $marge = $exercice['clos'] ? mt_rand(102, 115) / 100 : ($rang < 2 ? mt_rand(101, 104) / 100 : mt_rand(125, 180) / 100);
-                $this->crees['credits'][] = DB::table('credits')->insertGetId([
-                    'exercice_id' => $exercice['id'], 'imputation_id' => $imputationId,
-                    'montant' => max(500000, round($deja * $marge, -4)),
-                    'observation' => $exercice['clos'] ? null : 'Budget primitif',
-                    'created_by' => $this->adminId, 'created_at' => now(), 'updated_at' => now(),
-                ]);
             }
         }
     }

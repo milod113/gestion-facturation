@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\StatutFacture;
 use App\Models\Exercice;
 use App\Models\Facture;
+use App\Models\Marche;
 use App\Models\Rappel;
 use App\Support\AlertesSettings;
 use Illuminate\Http\Request;
@@ -27,7 +28,7 @@ class DashboardController extends Controller
         ]);
 
         $nonPayees = $circuit->reject(fn ($etape) => $etape['statut'] === StatutFacture::Payee->value);
-        $mandatees = $circuit->whereIn('statut', [StatutFacture::Mandatee->value, StatutFacture::Payee->value]);
+        $somme = fn (array $statuts) => ['nombre' => $circuit->whereIn('statut', StatutFacture::valeurs($statuts))->sum('nombre'), 'montant' => $circuit->whereIn('statut', StatutFacture::valeurs($statuts))->sum('montant')];
 
         return Inertia::render('Dashboard', [
             'exercice' => $exercice,
@@ -35,9 +36,11 @@ class DashboardController extends Controller
             'indicateurs' => [
                 'en_cours' => ['nombre' => $nonPayees->sum('nombre'), 'montant' => $nonPayees->sum('montant')],
                 'service_fait_attente' => $base()->where('statut', StatutFacture::Recue->value)->whereNull('service_fait_le')->count(),
-                'rejetees' => $circuit->firstWhere('statut', StatutFacture::Rejetee->value),
-                'mandate' => ['nombre' => $mandatees->sum('nombre'), 'montant' => $mandatees->sum('montant')],
-                'delai_moyen' => $this->delaiMoyen($base()),
+                'au_bureau' => $somme([StatutFacture::Recue, StatutFacture::Verifiee, StatutFacture::Rejetee]),
+                'a_transmettre' => $somme([StatutFacture::Verifiee]),
+                'chez_finances' => $somme([StatutFacture::Transmise, StatutFacture::Engagee, StatutFacture::Visee]),
+                'rejetees' => $somme([StatutFacture::Rejetee]),
+                'delai_moyen' => $this->delaiTransmission($exercice),
             ],
             'circuit' => $circuit,
             'parMois' => $this->parMois($base()),
@@ -47,7 +50,7 @@ class DashboardController extends Controller
             'parService' => $base()->leftJoin('services', 'services.id', '=', 'factures.service_id')
                 ->selectRaw("coalesce(services.code, 'Sans service') as service, count(*) as nombre, sum(factures.montant_ttc) as montant")
                 ->groupBy('services.code')->orderByDesc('montant')->get(),
-            'budget' => $exercice ? collect(BudgetController::situation($exercice))->filter(fn ($ligne) => $ligne['ouvert'] > 0)->sortByDesc('taux')->take(6)->values() : [],
+            'marches' => $this->marchesConsommes(),
             'bloquees' => AlertesSettings::requeteRetards()->when($exercice, fn ($query) => $query->where('exercice_id', $exercice->id))
                 ->with('fournisseur:id,raison_sociale')->orderBy('statut_at')->limit(8)
                 ->get(['id', 'numero_facture', 'fournisseur_id', 'statut', 'statut_at', 'montant_ttc'])
@@ -60,15 +63,38 @@ class DashboardController extends Controller
         ]);
     }
 
-    /** Delai moyen, en jours, entre la reception et le mandat des factures mandatees. */
-    private function delaiMoyen($query): ?float
+    /** Marches et bons de commande en cours les plus avances : le bureau voit ceux qui arrivent au bout. */
+    private function marchesConsommes(): array
     {
-        $dates = $query->whereNotNull('date_mandat')->get(['date_reception', 'date_mandat']);
+        return Marche::query()->where('statut', 'en_cours')->where('montant', '>', 0)
+            ->with('fournisseur:id,raison_sociale')
+            ->withSum(['factures as facture_sum' => fn ($query) => $query->whereIn('statut', StatutFacture::consommateurs())], 'montant_ttc')
+            ->get(['id', 'type', 'numero', 'objet', 'montant', 'fournisseur_id'])
+            ->map(fn (Marche $marche) => [
+                'id' => $marche->id,
+                'libelle' => $marche->auditLabel(),
+                'fournisseur' => $marche->fournisseur?->raison_sociale,
+                'montant' => (float) $marche->montant,
+                'facture' => (float) $marche->facture_sum,
+                'taux' => round((float) $marche->facture_sum / (float) $marche->montant * 100, 1),
+            ])
+            ->sortByDesc('taux')->take(6)->values()->all();
+    }
+
+    /** Delai moyen, en jours, entre la reception d une facture et sa premiere transmission aux finances : le delai propre au bureau. */
+    private function delaiTransmission(?Exercice $exercice): ?float
+    {
+        $dates = DB::table('factures')->join('facture_etapes', 'facture_etapes.facture_id', '=', 'factures.id')
+            ->where('facture_etapes.vers', StatutFacture::Transmise->value)
+            ->when($exercice, fn ($query) => $query->where('factures.exercice_id', $exercice->id))
+            ->groupBy('factures.id', 'factures.date_reception')
+            ->selectRaw('factures.date_reception, min(facture_etapes.created_at) as transmise_le')
+            ->get();
         if ($dates->isEmpty()) {
             return null;
         }
 
-        return round($dates->avg(fn (Facture $facture) => $facture->date_reception->diffInDays($facture->date_mandat)), 1);
+        return round($dates->avg(fn ($ligne) => max(0, \Illuminate\Support\Carbon::parse($ligne->date_reception)->startOfDay()->diffInDays(\Illuminate\Support\Carbon::parse($ligne->transmise_le)->startOfDay()))), 1);
     }
 
     /** Montants recus (date de reception) et mandates (date de mandat) par mois. */

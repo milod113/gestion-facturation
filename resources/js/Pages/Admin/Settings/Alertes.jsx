@@ -6,12 +6,12 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 const AIDE = {
-    recue: 'Attestation de service fait et vérification',
-    verifiee: "Imputation et engagement de la dépense",
-    engagee: 'Envoi au contrôle financier (bordereau)',
-    transmise_cf: 'Réponse du contrôle financier',
-    visee: 'Établissement du mandat',
-    rejetee: 'Correction puis réengagement',
+    recue: 'Attestation de service fait et vérification (bureau)',
+    verifiee: 'Envoi aux finances par bordereau (bureau)',
+    transmise: 'Engagement par les finances : relancer',
+    engagee: 'Visa du contrôle financier : relancer les finances',
+    visee: 'Établissement du mandat : relancer les finances',
+    rejetee: 'Correction puis renvoi (bureau)',
     mandatee: 'Paiement par le Trésor',
 };
 

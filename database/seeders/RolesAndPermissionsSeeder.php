@@ -10,40 +10,42 @@ use Spatie\Permission\PermissionRegistrar;
 
 class RolesAndPermissionsSeeder extends Seeder
 {
-    /** Rôle => permissions. L'administrateur reçoit toutes les permissions. */
+    /**
+     * Rôle => permissions. L'administrateur reçoit toutes les permissions.
+     * Le bureau de la facturation ne fait que noter les retours des finances (engagement, visa, mandat, paiement).
+     */
     public const ROLES = [
         'Agent de saisie' => [
             'dashboard.view',
-            'factures.view', 'factures.create', 'factures.update', 'factures.attester',
+            'factures.view', 'factures.create', 'factures.update', 'factures.attester', 'factures.suivi_finances',
             'fournisseurs.view', 'fournisseurs.create', 'fournisseurs.update',
-            'marches.view', 'budget.view', 'bordereaux.view',
+            'marches.view', 'bordereaux.view',
         ],
         'Contrôleur' => [
             'dashboard.view',
             'factures.view', 'factures.update', 'factures.attester', 'factures.verifier',
             'fournisseurs.view', 'fournisseurs.update',
-            'marches.view', 'budget.view', 'bordereaux.view',
+            'marches.view', 'bordereaux.view',
         ],
-        'Comptable' => [
+        'Chef de bureau' => [
             'dashboard.view',
-            'factures.view', 'factures.create', 'factures.update', 'factures.attester', 'factures.verifier',
-            'factures.engager', 'factures.viser', 'factures.mandater',
+            'factures.view', 'factures.create', 'factures.update', 'factures.attester', 'factures.verifier', 'factures.suivi_finances',
             'fournisseurs.view', 'fournisseurs.create', 'fournisseurs.update',
             'marches.view', 'marches.create', 'marches.update',
-            'budget.view', 'bordereaux.view', 'bordereaux.create',
+            'bordereaux.view', 'bordereaux.create',
         ],
         'Consultation' => [
-            'dashboard.view', 'factures.view', 'fournisseurs.view', 'marches.view', 'budget.view', 'bordereaux.view',
+            'dashboard.view', 'factures.view', 'fournisseurs.view', 'marches.view', 'bordereaux.view',
         ],
     ];
 
     public const PERMISSIONS = [
         'dashboard.view',
         'factures.view', 'factures.create', 'factures.update', 'factures.delete',
-        'factures.attester', 'factures.verifier', 'factures.engager', 'factures.viser', 'factures.mandater',
+        'factures.attester', 'factures.verifier', 'factures.suivi_finances',
         'fournisseurs.view', 'fournisseurs.create', 'fournisseurs.update', 'fournisseurs.delete',
         'marches.view', 'marches.create', 'marches.update', 'marches.delete',
-        'budget.view', 'budget.manage',
+        'exercices.manage',
         'bordereaux.view', 'bordereaux.create',
         'referentiels.manage',
         'backups.run',

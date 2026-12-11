@@ -5,7 +5,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
 
 export default function Create({ factures, numero, aujourdhui }) {
-    const { data, setData, post, processing, errors } = useForm({ date_envoi: aujourdhui, destinataire: 'Monsieur le Contrôleur financier', observation: '', factures: factures.map((facture) => facture.id) });
+    const { data, setData, post, processing, errors } = useForm({ date_envoi: aujourdhui, destinataire: 'Monsieur le Sous-directeur des finances', observation: '', factures: factures.map((facture) => facture.id) });
     const selected = factures.filter((facture) => data.factures.includes(facture.id));
     const total = selected.reduce((sum, facture) => sum + Number(facture.montant_ttc), 0);
     const toggle = (id) => setData('factures', data.factures.includes(id) ? data.factures.filter((value) => value !== id) : [...data.factures, id]);
@@ -13,16 +13,16 @@ export default function Create({ factures, numero, aujourdhui }) {
     const submit = (event) => { event.preventDefault(); post(route('bordereaux.store')); };
 
     return (
-        <AuthenticatedLayout header={<PageHeader eyebrow="Bordereaux CF" title="Nouveau bordereau d'envoi" description={numero ? `Il portera le n° ${numero}.` : 'Ouvrez d abord un exercice.'}
+        <AuthenticatedLayout header={<PageHeader eyebrow="Bordereaux d'envoi" title="Nouveau bordereau d'envoi" description={numero ? `Il portera le n° ${numero}.` : 'Ouvrez d abord un exercice.'}
             actions={<Link href={route('bordereaux.index')} className="btn-secondary"><Svg>{icons.back}</Svg>Bordereaux</Link>} />}>
             <Head title="Nouveau bordereau" />
             <form onSubmit={submit} className="space-y-5 px-5 pb-14 pt-7 lg:px-10">
                 <Flash />
                 <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
-                    <Card padded={false} title="Factures engagées à transmettre" subtitle="Cochez celles qui partent avec ce bordereau : elles passeront à « Transmise au CF »."
+                    <Card padded={false} title="Factures vérifiées à transmettre" subtitle="Cochez celles qui partent avec ce bordereau : elles passeront à « Transmise aux finances »."
                         actions={factures.length > 0 && <button type="button" onClick={() => setData('factures', allSelected ? [] : factures.map((facture) => facture.id))} className="btn-secondary !py-1.5 text-xs">{allSelected ? 'Tout décocher' : 'Tout cocher'}</button>}>
                         {errors.factures && <p className="px-5 pt-4 text-sm font-semibold text-red-600">{errors.factures}</p>}
-                        {factures.length === 0 ? <Empty title="Aucune facture engagée">Les factures doivent être engagées avant d'être transmises au CF.</Empty> : (
+                        {factures.length === 0 ? <Empty title="Aucune facture vérifiée">Une facture est transmise aux finances une fois son service fait attesté et sa vérification faite.</Empty> : (
                             <ul className="divide-y divide-line">
                                 {factures.map((facture) => (
                                     <li key={facture.id}>

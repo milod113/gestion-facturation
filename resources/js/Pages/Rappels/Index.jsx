@@ -15,7 +15,7 @@ const VIEWS = [
 ];
 
 const EMPTY = {
-    a_venir: ['Rien de prevu', 'Ajoutez un rappel pour ne rien oublier : une relance fournisseur, une facture à réengager, un mandat à suivre...'],
+    a_venir: ['Rien de prevu', 'Ajoutez un rappel pour ne rien oublier : une relance fournisseur, une facture à renvoyer aux finances, un mandat à suivre...'],
     retard: ['Aucun retard', 'Bravo, tous vos rappels sont a jour.'],
     termines: ['Aucun rappel termine', 'Les rappels que vous cochez apparaitront ici.'],
 };

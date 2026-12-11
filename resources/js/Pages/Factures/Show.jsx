@@ -8,10 +8,11 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 
-// Chemin normal du circuit ; le rejet est une branche affichee a part.
-const ETAPES = ['recue', 'verifiee', 'engagee', 'transmise_cf', 'visee', 'mandatee', 'payee'];
+// Chemin normal du circuit ; le retour des finances est une branche affichee a part.
+// Les trois premieres etapes sont celles du bureau, les suivantes des retours des finances.
+const ETAPES = ['recue', 'verifiee', 'transmise', 'engagee', 'visee', 'mandatee', 'payee'];
 
-export default function Show({ facture, actions, budget, historique, rappels }) {
+export default function Show({ facture, actions, historique, rappels }) {
     const can = usePermissions();
     const [action, setAction] = useState(null);
     const [attestation, setAttestation] = useState(false);
@@ -21,7 +22,6 @@ export default function Show({ facture, actions, budget, historique, rappels }) 
         <AuthenticatedLayout header={<PageHeader eyebrow={facture.fournisseur?.raison_sociale} title={`Facture ${facture.numero_facture}`} description={`du ${shortDate(facture.date_facture)} · exercice ${facture.exercice?.annee}`}
             actions={<>
                 <Link href={route('factures.index')} className="btn-secondary"><Svg>{icons.back}</Svg>Factures</Link>
-                <a href={route('factures.fiche-engagement', facture.id)} target="_blank" rel="noreferrer" className="btn-secondary"><Svg>{icons.printer}</Svg>Fiche d'engagement</a>
                 {facture.modifiable && can('factures.update') && <Link href={route('factures.edit', facture.id)} className="btn-secondary"><Svg>{icons.pencil}</Svg>Modifier</Link>}
                 {facture.supprimable && can('factures.delete') && <button type="button" onClick={destroy} className="btn-secondary text-red-700 dark:text-red-300"><Svg>{icons.trash}</Svg>Supprimer</button>}
             </>} />}>
@@ -68,7 +68,7 @@ export default function Show({ facture, actions, budget, historique, rappels }) 
                                 <Info label="N° d'inventaire" value={facture.n_inventaire} />
                                 <Info label="Mandat" value={facture.n_mandat && `N° ${facture.n_mandat} du ${shortDate(facture.date_mandat)}`} />
                                 <Info label="Payée le" value={facture.date_paiement && shortDate(facture.date_paiement)} />
-                                <Info label="Bordereau CF" value={facture.bordereaux?.map((bordereau) => <Link key={bordereau.id} href={route('bordereaux.show', bordereau.id)} className="mr-2 font-semibold text-brand-700 hover:underline dark:text-brand-300">n° {bordereau.numero}</Link>)} />
+                                <Info label="Bordereau d'envoi" value={facture.bordereaux?.map((bordereau) => <Link key={bordereau.id} href={route('bordereaux.show', bordereau.id)} className="mr-2 font-semibold text-brand-700 hover:underline dark:text-brand-300">n° {bordereau.numero}</Link>)} />
                                 <Info label="Observation" value={facture.observation} wide />
                             </dl>
                         </Card>
@@ -78,21 +78,21 @@ export default function Show({ facture, actions, budget, historique, rappels }) 
                     </div>
 
                     <div className="space-y-5 xl:sticky xl:top-6">
-                        <Budget budget={budget} facture={facture} />
                         {facture.marche && <MarcheCard facture={facture} />}
                         <RecordReminders rappels={rappels} fiche={{ type: 'facture', id: facture.id, label: `Facture ${facture.numero_facture}` }} />
                     </div>
                 </div>
             </div>
             {attestation && <ServiceFaitModal facture={facture} onClose={() => setAttestation(false)} />}
-            {action && <ActionModal facture={facture} action={action} budget={budget} onClose={() => setAction(null)} />}
+            {action && <ActionModal facture={facture} action={action} onClose={() => setAction(null)} />}
         </AuthenticatedLayout>
     );
 }
 
 function Circuit({ facture, actions, onAction }) {
+    const can = usePermissions();
     const rejetee = facture.statut === 'rejetee';
-    const position = ETAPES.indexOf(rejetee ? 'transmise_cf' : facture.statut);
+    const position = ETAPES.indexOf(rejetee ? 'transmise' : facture.statut);
 
     return (
         <section className="rounded-2xl border border-line bg-surface p-5 shadow-card">
@@ -108,11 +108,16 @@ function Circuit({ facture, actions, onAction }) {
                         const tone = item.statut === 'rejetee' ? 'btn-secondary text-red-700 dark:text-red-300' : back ? 'btn-secondary' : 'btn-primary';
                         return <button key={item.statut} type="button" onClick={() => onAction(item)} className={tone}>{item.label}</button>;
                     })}
-                    {actions.length === 0 && facture.statut !== 'payee' && <span className="text-sm text-muted">Aucune action disponible pour votre rôle à cette étape.</span>}
+                    {facture.statut === 'verifiee' && can('bordereaux.create') && <Link href={route('bordereaux.create')} className="btn-primary"><Svg>{icons.send}</Svg>Transmettre aux finances</Link>}
+                    {actions.length === 0 && facture.statut !== 'payee' && !(facture.statut === 'verifiee' && can('bordereaux.create')) && <span className="text-sm text-muted">Aucune action disponible pour votre rôle à cette étape.</span>}
                 </div>
             </div>
 
-            <ol className="mt-5 grid grid-cols-7 gap-1">
+            <div className="mt-5 grid grid-cols-7 gap-1 text-[10px] font-bold uppercase tracking-wider text-muted">
+                <p className="col-span-3 border-b border-line pb-1">Bureau de la facturation</p>
+                <p className="col-span-4 border-b border-dashed border-line pb-1">Retours des finances</p>
+            </div>
+            <ol className="mt-2 grid grid-cols-7 gap-1">
                 {ETAPES.map((etape, index) => {
                     const done = index < position || facture.statut === 'payee';
                     const current = index === position && facture.statut !== 'payee';
@@ -127,9 +132,9 @@ function Circuit({ facture, actions, onAction }) {
 
             {rejetee && facture.motif_rejet && (
                 <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">
-                    <p className="font-semibold">Motif du rejet du contrôle financier</p>
+                    <p className="font-semibold">Motif du retour des finances</p>
                     <p className="mt-1 whitespace-pre-line">{facture.motif_rejet}</p>
-                    <p className="mt-2 text-xs">Corrigez la facture si besoin (« Modifier »), puis réengagez-la.</p>
+                    <p className="mt-2 text-xs">Corrigez la facture si besoin (« Modifier »), marquez-la vérifiée, puis renvoyez-la par un nouveau bordereau.</p>
                 </div>
             )}
         </section>
@@ -212,10 +217,10 @@ function ServiceFaitModal({ facture, onClose }) {
     );
 }
 
-function ActionModal({ facture, action, budget, onClose }) {
+function ActionModal({ facture, action, onClose }) {
     const { data, setData, post, processing, errors } = useForm({ statut: action.statut, commentaire: '', motif_rejet: '', n_mandat: facture.n_mandat ?? '', date_mandat: new Date().toISOString().slice(0, 10), date_paiement: new Date().toISOString().slice(0, 10) });
     const submit = (event) => { event.preventDefault(); post(route('factures.circuit', facture.id), { preserveScroll: true, onSuccess: onClose }); };
-    const engagement = action.statut === 'engagee' && budget;
+    const retour = ['engagee', 'visee', 'rejetee', 'mandatee', 'payee'].includes(action.statut);
 
     return (
         <Modal show onClose={onClose} maxWidth="lg">
@@ -227,17 +232,10 @@ function ActionModal({ facture, action, budget, onClose }) {
 
                 {errors.circuit && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">{errors.circuit}</p>}
 
-                {engagement && (
-                    budget.credit === null
-                        ? <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">Aucun crédit n'est ouvert sur cette imputation : l'engagement sera refusé.</p>
-                        : <div className="rounded-xl bg-subtle px-4 py-3 text-sm">
-                            <p>Crédit ouvert : <strong>{money(budget.credit)}</strong></p>
-                            <p>Disponible après engagement : <strong className={budget.disponible_si_engagee < 0 ? 'text-red-600' : 'text-emerald-700 dark:text-emerald-300'}>{money(budget.disponible_si_engagee)}</strong></p>
-                        </div>
-                )}
+                {retour && <p className="rounded-xl bg-subtle px-4 py-3 text-sm text-muted">Information reçue de la sous-direction des finances : vous notez son retour pour suivre le dossier.</p>}
 
                 {action.statut === 'rejetee' && (
-                    <label className="block text-sm font-medium text-ink">Motif du rejet <span className="text-red-500">*</span>
+                    <label className="block text-sm font-medium text-ink">Motif du retour <span className="text-red-500">*</span>
                         <textarea rows={3} value={data.motif_rejet} onChange={(event) => setData('motif_rejet', event.target.value)} className={`mt-1.5 ${inputSmall}`} autoFocus required />
                         <InputError message={errors.motif_rejet} className="mt-1" />
                     </label>
@@ -272,28 +270,6 @@ function ActionModal({ facture, action, budget, onClose }) {
                 </div>
             </form>
         </Modal>
-    );
-}
-
-function Budget({ budget, facture }) {
-    if (!budget) {
-        return <Card title="Crédit budgétaire"><p className="text-sm text-muted">Choisissez une imputation pour voir le crédit disponible.</p></Card>;
-    }
-    if (budget.credit === null) {
-        return <Card title="Crédit budgétaire"><p className="text-sm text-amber-700 dark:text-amber-300">Aucun crédit ouvert sur {facture.imputation?.code} pour {facture.exercice?.annee}.</p></Card>;
-    }
-    const engageTotal = budget.credit - budget.disponible;
-    const taux = budget.credit > 0 ? (engageTotal / budget.credit) * 100 : 0;
-    return (
-        <Card title="Crédit budgétaire" subtitle={`${facture.imputation?.code} · ${facture.exercice?.annee}`}>
-            <Progress value={taux} />
-            <dl className="mt-4 space-y-2 text-sm">
-                <Row label="Crédit ouvert" value={money(budget.credit)} />
-                <Row label="Engagé (autres factures)" value={money(budget.engage_autres)} />
-                <Row label="Cette facture" value={money(budget.cette_facture)} />
-                <Row label="Disponible" value={money(budget.disponible)} strong tone={budget.disponible < 0 ? 'text-red-600' : 'text-emerald-700 dark:text-emerald-300'} />
-            </dl>
-        </Card>
     );
 }
 

@@ -16,12 +16,10 @@ class PdfSettings
     /** Documents produits par l application : cle => libelle. */
     public const DOCUMENTS = [
         'attestation' => 'Attestation de service fait',
-        'engagement' => "Fiche d'engagement",
-        'bordereau' => "Bordereau d'envoi au CF",
+        'bordereau' => "Bordereau d'envoi aux finances",
         'etat' => 'État récapitulatif des factures',
         'releve' => 'Relevé fournisseur',
-        'credits' => 'Situation des crédits',
-        'mandats' => 'État des mandats émis',
+        'mandats' => 'État des factures mandatées',
         'dettes' => 'État des dettes fournisseurs',
     ];
 
@@ -34,8 +32,7 @@ class PdfSettings
                 'show_logo' => true,
                 'lines' => [
                     'Centre Hospitalo-Universitaire Damerdji Tidjani',
-                    'Direction des finances et de la comptabilité',
-                    'Sous-direction des finances',
+                    'Direction des moyens matériels',
                     'Bureau de la facturation',
                 ],
             ],
@@ -54,13 +51,11 @@ class PdfSettings
             ],
             'signatures' => [
                 'attestation' => ['Le chef du service destinataire', 'Le responsable de la réception'],
-                'engagement' => ["L'ordonnateur", 'Le contrôleur financier'],
-                'bordereau' => ['Le sous-directeur des finances'],
+                'bordereau' => ['Le chef du bureau de la facturation', 'Le directeur des moyens matériels'],
                 'etat' => ['Le chef du bureau de la facturation'],
                 'releve' => ['Le chef du bureau de la facturation'],
-                'credits' => ['Le chef du bureau du budget', 'Le sous-directeur des finances'],
-                'mandats' => ['Le chef du bureau de la facturation', "L'ordonnateur"],
-                'dettes' => ['Le chef du bureau de la facturation', 'Le sous-directeur des finances'],
+                'mandats' => ['Le chef du bureau de la facturation', 'Le directeur des moyens matériels'],
+                'dettes' => ['Le chef du bureau de la facturation', 'Le directeur des moyens matériels'],
             ],
         ];
     }
@@ -83,6 +78,8 @@ class PdfSettings
         foreach (array_keys(self::DOCUMENTS) as $document) {
             $merged['signatures'][$document] = array_values(array_slice($settings['signatures'][$document] ?? self::defaults()['signatures'][$document], 0, 4));
         }
+        // Signataires de documents retires (fiche d engagement, situation des credits) : oublies.
+        $merged['signatures'] = array_intersect_key($merged['signatures'], self::DOCUMENTS);
 
         return array_intersect_key($merged, self::defaults());
     }

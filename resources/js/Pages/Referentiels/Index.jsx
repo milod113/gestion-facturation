@@ -7,7 +7,7 @@ import { useState } from 'react';
 
 const CONFIG = {
     services: { titre: 'Services destinataires', aide: 'Services auxquels les factures sont adressées.', champs: [['code', 'Code', 'w-32'], ['nom', 'Nom', 'flex-1']] },
-    imputations: { titre: 'Imputations budgétaires', aide: 'Chapitres et articles sur lesquels les dépenses sont engagées.', champs: [['code', 'Code', 'w-32'], ['libelle', 'Libellé', 'flex-1'], ['chapitre', 'Chapitre', 'w-40']] },
+    imputations: { titre: 'Imputations budgétaires', aide: 'Chapitres et articles indiqués sur les factures et les bordereaux d\'envoi.', champs: [['code', 'Code', 'w-32'], ['libelle', 'Libellé', 'flex-1'], ['chapitre', 'Chapitre', 'w-40']] },
 };
 
 export default function Index({ services, imputations }) {
@@ -15,7 +15,7 @@ export default function Index({ services, imputations }) {
     const lignes = onglet === 'services' ? services : imputations;
 
     return (
-        <AuthenticatedLayout header={<PageHeader eyebrow="Budget" title="Référentiels" description="Services destinataires et imputations budgétaires utilisés par les factures et les crédits." />}>
+        <AuthenticatedLayout header={<PageHeader eyebrow="Paramétrage" title="Référentiels" description="Services destinataires et imputations budgétaires utilisés par les factures." />}>
             <Head title="Référentiels" />
             <div className="space-y-5 px-5 pb-14 pt-7 lg:px-10">
                 <Flash />
@@ -77,7 +77,7 @@ function Row({ type, ligne }) {
         <li className={`flex flex-wrap items-center gap-3 px-5 py-3 ${ligne.actif ? '' : 'opacity-60'}`}>
             <span className="w-32 font-mono text-sm font-semibold text-ink">{ligne.code}</span>
             <span className="min-w-0 flex-1 text-sm text-ink">{ligne.nom ?? ligne.libelle}{ligne.chapitre && <span className="ml-2 text-xs text-muted">· {ligne.chapitre}</span>}</span>
-            <span className="text-xs text-muted">{formatNumber(ligne.factures_count ?? 0)} facture(s){type === 'imputations' && ` · ${formatNumber(ligne.credits_count ?? 0)} crédit(s)`}</span>
+            <span className="text-xs text-muted">{formatNumber(ligne.factures_count ?? 0)} facture(s)</span>
             <button type="button" onClick={toggle} className={`rounded-full px-2.5 py-1 text-xs font-semibold ${ligne.actif ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200' : 'bg-subtle text-muted'}`} title="Activer ou désactiver">{ligne.actif ? 'Actif' : 'Inactif'}</button>
             <button type="button" onClick={() => setEdition(true)} className="rounded-lg p-1.5 text-brand-700 hover:bg-brand-50 dark:text-brand-300" aria-label="Modifier"><Svg>{icons.pencil}</Svg></button>
             {utilise === 0 && <button type="button" onClick={remove} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50" aria-label="Supprimer"><Svg>{icons.trash}</Svg></button>}

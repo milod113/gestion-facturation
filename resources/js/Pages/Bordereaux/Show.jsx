@@ -7,7 +7,7 @@ import { Head, Link } from '@inertiajs/react';
 export default function Show({ bordereau, factures }) {
     const total = factures.reduce((sum, facture) => sum + Number(facture.montant_ttc), 0);
     return (
-        <AuthenticatedLayout header={<PageHeader eyebrow="Bordereaux CF" title={`Bordereau n° ${bordereau.numero}`} description={`Envoyé le ${shortDate(bordereau.date_envoi)} à ${bordereau.destinataire}`}
+        <AuthenticatedLayout header={<PageHeader eyebrow="Bordereaux d'envoi" title={`Bordereau n° ${bordereau.numero}`} description={`Envoyé le ${shortDate(bordereau.date_envoi)} à ${bordereau.destinataire}`}
             actions={<>
                 <Link href={route('bordereaux.index')} className="btn-secondary"><Svg>{icons.back}</Svg>Bordereaux</Link>
                 <a href={route('bordereaux.pdf', bordereau.id)} target="_blank" rel="noreferrer" className="btn-primary"><Svg>{icons.printer}</Svg>Imprimer le bordereau</a>

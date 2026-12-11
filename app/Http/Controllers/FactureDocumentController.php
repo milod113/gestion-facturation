@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Enums\StatutFacture;
 use App\Exports\FacturesSpreadsheet;
-use App\Models\Credit;
 use App\Models\Exercice;
 use App\Models\Facture;
 use App\Models\Fournisseur;
@@ -15,31 +14,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** Documents produits a partir des factures : fiche d engagement, etat recapitulatif, releve fournisseur, export Excel. */
+/** Documents produits a partir des factures : etat recapitulatif, releve fournisseur, export Excel. */
 class FactureDocumentController extends Controller
 {
-    public function ficheEngagement(Facture $facture)
-    {
-        $facture->load('fournisseur', 'service', 'imputation', 'exercice', 'marche', 'lignes');
-
-        return DocumentPdf::make('engagement', ['facture' => $facture, 'budget' => self::budgetEngagement($facture)])
-            ->stream('fiche-engagement-'.str($facture->numero_facture)->slug().'.pdf');
-    }
-
-    /** Credit ouvert, engagements anterieurs (hors cette facture) et disponible apres cet engagement. */
-    public static function budgetEngagement(Facture $facture): ?array
-    {
-        $credit = $facture->imputation_id
-            ? Credit::query()->where('exercice_id', $facture->exercice_id)->where('imputation_id', $facture->imputation_id)->first()
-            : null;
-        if (! $credit) {
-            return null;
-        }
-        $anterieur = $credit->engage($facture->id);
-
-        return ['ouvert' => (float) $credit->montant, 'anterieur' => $anterieur, 'disponible' => (float) $credit->montant - $anterieur - (float) $facture->montant_ttc];
-    }
-
     /** Etat recapitulatif des factures de la liste (memes filtres), groupe par fournisseur. */
     public function etat(Request $request)
     {

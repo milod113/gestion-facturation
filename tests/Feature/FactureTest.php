@@ -76,7 +76,7 @@ class FactureTest extends TestCase
 
     public function test_an_engaged_invoice_can_no_longer_be_edited_or_deleted(): void
     {
-        $facture = $this->facture([], StatutFacture::Engagee);
+        $facture = $this->facture([], StatutFacture::Transmise);
         $admin = $this->utilisateur();
 
         $this->actingAs($admin)->get(route('factures.edit', $facture))->assertRedirect(route('factures.show', $facture));

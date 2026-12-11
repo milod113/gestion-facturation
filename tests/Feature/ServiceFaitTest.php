@@ -82,7 +82,7 @@ class ServiceFaitTest extends TestCase
     public function test_the_certificate_is_locked_once_the_invoice_has_moved_on(): void
     {
         $facture = $this->facture([], StatutFacture::Verifiee);
-        $user = $this->utilisateur('Comptable');
+        $user = $this->utilisateur('Chef de bureau');
 
         $this->actingAs($user)->delete(route('factures.service-fait.destroy', $facture))->assertSessionHas('error');
         $this->actingAs($user)->post(route('factures.service-fait.store', $facture), [

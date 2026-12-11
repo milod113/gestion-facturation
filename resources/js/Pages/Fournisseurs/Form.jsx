@@ -30,7 +30,7 @@ export default function FournisseurForm({ fournisseur = null }) {
                 {text('telephone', 'Téléphone')}
                 {text('email', 'E-mail', { input: { type: 'email' } })}
             </Section>
-            <Section number="2" title="Informations fiscales" description="Figurent sur les fiches d'engagement.">
+            <Section number="2" title="Informations fiscales" description="Exigées par les finances pour le mandatement.">
                 {text('nif', 'NIF')}
                 {text('nis', 'NIS')}
                 {text('rc', 'Registre du commerce')}

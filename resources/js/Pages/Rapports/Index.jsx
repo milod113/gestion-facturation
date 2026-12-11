@@ -1,4 +1,4 @@
-import { AnimatedNumber, Flash, Svg, can, icons, inputSmall, moneyShort, selectClass } from '@/Components/Facturation';
+import { AnimatedNumber, Flash, Svg, icons, inputSmall, moneyShort, selectClass } from '@/Components/Facturation';
 import PageHeader from '@/Components/PageHeader';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head } from '@inertiajs/react';
@@ -17,40 +17,12 @@ export default function Rapports({ exercice, exercices, imputations, services, a
             <Head title="Rapports officiels" />
             <div className="space-y-6 px-5 pb-14 pt-7 lg:px-10">
                 <Flash />
-                <div className="stagger grid gap-6 xl:grid-cols-3">
-                    {can('budget.view') && <RapportCredits exercice={exercice} exercices={exercices} apercu={apercu.credits} />}
+                <div className="stagger grid gap-6 xl:grid-cols-2">
                     <RapportMandats exercice={exercice} exercices={exercices} imputations={imputations} services={services} apercu={apercu.mandats} />
                     <RapportDettes exercices={exercices} services={services} apercu={apercu.dettes} />
                 </div>
             </div>
         </AuthenticatedLayout>
-    );
-}
-
-function RapportCredits({ exercice, exercices, apercu }) {
-    const [exerciceId, setExerciceId] = useState(exercice?.id ?? exercices[0]?.id ?? '');
-    const taux = apercu?.taux ?? 0;
-
-    return (
-        <Rapport icon={icons.wallet} tone="from-brand-600 to-brand-800" titre="Situation des crédits"
-            description="Par imputation et par chapitre : crédit ouvert, engagé, mandaté, disponible et taux de consommation."
-            chiffres={apercu && (
-                <>
-                    <Chiffre label="Crédits ouverts" value={apercu.ouvert} />
-                    <Chiffre label="Disponible" value={apercu.disponible} tone={apercu.disponible < 0 ? 'text-red-600' : 'text-emerald-600 dark:text-emerald-400'} />
-                    <div className="col-span-2">
-                        <div className="flex justify-between text-xs text-muted"><span>Consommation {exercice && `de ${exercice.annee}`}</span><span className="font-bold text-ink">{taux} %</span></div>
-                        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-subtle"><div className="h-full rounded-full bg-gradient-to-r from-brand-500 to-gold-400 transition-[width] duration-1000" style={{ width: `${Math.min(100, taux)}%` }} /></div>
-                    </div>
-                </>
-            )}
-            onPrint={() => imprimer('rapports.credits', { exercice_id: exerciceId })} disabled={!exerciceId}>
-            <Champ label="Exercice">
-                <select value={exerciceId} onChange={(event) => setExerciceId(event.target.value)} className={selectClass}>
-                    {exercices.map((item) => <option key={item.id} value={item.id}>{item.annee}{item.statut === 'clos' ? ' (clos)' : ''}</option>)}
-                </select>
-            </Champ>
-        </Rapport>
     );
 }
 
@@ -60,8 +32,8 @@ function RapportMandats({ exercice, exercices, imputations, services, apercu }) 
     const periodeInvalide = filtres.du && filtres.au && filtres.au < filtres.du;
 
     return (
-        <Rapport icon={icons.stamp} tone="from-indigo-500 to-violet-700" titre="État des mandats émis"
-            description="Mandats dans l'ordre chronologique, avec bénéficiaire, facture, imputation, date de paiement et récapitulatif par imputation."
+        <Rapport icon={icons.stamp} tone="from-indigo-500 to-violet-700" titre="État des factures mandatées"
+            description="Factures dont le mandat a été noté au retour des finances, dans l'ordre chronologique, avec bénéficiaire, imputation, date de paiement et récapitulatif."
             chiffres={apercu && (
                 <>
                     <Chiffre label={`Mandaté ${exercice ? exercice.annee : ''}`} value={apercu.total} detail={`${apercu.nombre} mandat(s)`} />

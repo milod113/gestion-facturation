@@ -60,7 +60,7 @@ class Marche extends Model
         return (self::TYPES[$this->type] ?? $this->type).' '.$this->numero;
     }
 
-    /** Montant deja facture sur ce marche (factures engagees ou plus loin dans le circuit). */
+    /** Montant deja facture sur ce marche (factures verifiees ou plus loin dans le circuit). */
     public function facture(?int $saufFactureId = null): float
     {
         return (float) $this->factures()

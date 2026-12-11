@@ -3,7 +3,6 @@
 namespace Tests\Concerns;
 
 use App\Enums\StatutFacture;
-use App\Models\Credit;
 use App\Models\Exercice;
 use App\Models\Facture;
 use App\Models\Fournisseur;
@@ -12,7 +11,7 @@ use App\Models\Service;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 
-/** Jeu de donnees minimal pour les tests : roles, exercice ouvert, fournisseur, imputation et credit. */
+/** Jeu de donnees minimal pour les tests : roles, exercice ouvert, fournisseur, imputation et service. */
 trait DonneesFacturation
 {
     protected Exercice $exercice;
@@ -35,11 +34,6 @@ trait DonneesFacturation
     protected function utilisateur(string $role = 'Administrateur'): User
     {
         return User::factory()->create()->assignRole($role);
-    }
-
-    protected function credit(float $montant): Credit
-    {
-        return Credit::create(['exercice_id' => $this->exercice->id, 'imputation_id' => $this->imputation->id, 'montant' => $montant]);
     }
 
     protected function facture(array $attributs = [], StatutFacture $statut = StatutFacture::Recue): Facture

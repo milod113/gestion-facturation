@@ -25,8 +25,7 @@ class DocumentsEtPagesTest extends TestCase
 
     public function test_every_page_opens_for_an_administrator(): void
     {
-        $this->credit(1000000);
-        $facture = $this->facture([], StatutFacture::Engagee);
+        $facture = $this->facture([], StatutFacture::Transmise);
         $marche = Marche::create(['type' => 'convention', 'numero' => 'C-1', 'objet' => 'Maintenance', 'fournisseur_id' => $this->fournisseur->id, 'exercice_id' => $this->exercice->id, 'date_signature' => now()->toDateString(), 'montant' => 900000, 'statut' => 'en_cours']);
         $admin = $this->utilisateur();
 
@@ -34,7 +33,7 @@ class DocumentsEtPagesTest extends TestCase
             route('dashboard'), route('factures.index'), route('factures.create'), route('factures.show', $facture),
             route('fournisseurs.index'), route('fournisseurs.create'), route('fournisseurs.show', $this->fournisseur), route('fournisseurs.edit', $this->fournisseur),
             route('marches.index'), route('marches.create'), route('marches.show', $marche), route('marches.edit', $marche),
-            route('bordereaux.index'), route('bordereaux.create'), route('budget.index'), route('referentiels.index'), route('qualite.index'), route('rapports.index'),
+            route('bordereaux.index'), route('bordereaux.create'), route('exercices.index'), route('referentiels.index'), route('qualite.index'), route('rapports.index'),
             route('rappels.index'), route('help'), route('admin.users.index'), route('admin.journal.index'),
             route('admin.settings.pdf'), route('admin.settings.excel'), route('admin.settings.backup'), route('profile.edit'),
         ];
@@ -46,11 +45,10 @@ class DocumentsEtPagesTest extends TestCase
 
     public function test_documents_are_generated(): void
     {
-        $this->credit(1000000);
-        $facture = $this->facture([], StatutFacture::Engagee);
+        $this->facture([], StatutFacture::Transmise);
         $admin = $this->utilisateur();
 
-        foreach ([route('factures.fiche-engagement', $facture), route('factures.etat'), route('fournisseurs.releve', $this->fournisseur)] as $url) {
+        foreach ([route('factures.etat'), route('fournisseurs.releve', $this->fournisseur)] as $url) {
             $response = $this->actingAs($admin)->get($url);
             $response->assertOk()->assertHeader('content-type', 'application/pdf');
             $this->assertStringStartsWith('%PDF', $response->getContent());

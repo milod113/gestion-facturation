@@ -19,17 +19,17 @@ export default function AuthShell({ children }) {
                         </span>
                         <div>
                             <p className="text-lg font-bold">Centre Hospitalo-Universitaire Tlemcen</p>
-                            <p className="mt-1 text-sm text-brand-100/75">Direction des finances et de la comptabilité</p>
+                            <p className="mt-1 text-sm text-brand-100/75">Direction des moyens matériels</p>
                             <p className="text-sm text-[#e8c96b]">Bureau de la facturation</p>
                         </div>
                     </div>
                     <div className="relative max-w-lg animate-fade-up [animation-delay:.15s]">
                         <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.22em] text-gold-300"><span className="h-px w-8 bg-gold-300/70" />Espace sécurisé</p>
                         <h1 className="mt-5 text-5xl font-extrabold leading-[1.08]">Suivi des factures <span className="text-gold-gradient">fournisseurs</span>.</h1>
-                        <p className="mt-6 text-base leading-7 text-brand-100/75">De la réception au paiement : engagement, contrôle financier, mandatement et budget.</p>
+                        <p className="mt-6 text-base leading-7 text-brand-100/75">De la réception à la transmission aux finances : service fait, vérification, bordereaux et suivi des mandats.</p>
                         {/* Etapes du circuit, en verre depoli */}
                         <div className="mt-9 flex flex-wrap gap-2">
-                            {['Réception', 'Service fait', 'Engagement', 'Visa du CF', 'Mandat', 'Paiement'].map((etape, index) => (
+                            {['Réception', 'Service fait', 'Vérification', 'Bordereau', 'Retour des finances', 'Paiement'].map((etape, index) => (
                                 <span key={etape} className="inline-flex animate-fade-up items-center gap-2 rounded-full border border-white/10 bg-white/[.07] px-3.5 py-1.5 text-xs font-semibold text-brand-50 backdrop-blur" style={{ animationDelay: `${0.3 + index * 0.08}s` }}>
                                     <span className="grid h-4 w-4 place-items-center rounded-full bg-gold-400 font-display text-[9px] font-extrabold text-brand-950">{index + 1}</span>{etape}
                                 </span>
@@ -44,7 +44,7 @@ export default function AuthShell({ children }) {
                         <div className="lg:hidden">
                             <img src="/Logo%20CHU.jpg" alt="Logo CHU Tlemcen" className="mx-auto h-24 w-24 rounded-2xl bg-white object-contain p-1 shadow-lg" />
                             <p className="mt-5 text-center text-sm font-bold text-[#213a72]">CHU Tlemcen</p>
-                            <p className="text-center text-xs text-[#626976]">Direction des finances — Bureau de la facturation</p>
+                            <p className="text-center text-xs text-[#626976]">Direction des moyens matériels — Bureau de la facturation</p>
                         </div>
 
                         {children}

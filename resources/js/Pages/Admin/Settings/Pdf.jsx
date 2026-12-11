@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 export default function Pdf({ settings, defaults, options, customLogo, logo, lastUpdate }) {
     const { flash = {} } = usePage().props;
     const { data, setData, setDefaults, put, processing, isDirty, reset, errors } = useForm(settings);
-    const [documentType, setDocumentType] = useState('engagement');
+    const [documentType, setDocumentType] = useState('bordereau');
     const [preview, setPreview] = useState({ url: null, loading: true, error: null });
     const [logoVersion, setLogoVersion] = useState(0);
     const urlRef = useRef(null);

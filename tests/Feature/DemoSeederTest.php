@@ -49,13 +49,13 @@ class DemoSeederTest extends TestCase
         $this->actingAs($admin)->get(route('dashboard'))->assertOk();
         $this->actingAs($admin)->get(route('factures.index'))->assertOk();
         $this->actingAs($admin)->get(route('retards.index'))->assertOk();
-        $this->actingAs($admin)->get(route('budget.index'))->assertOk();
+        $this->actingAs($admin)->get(route('exercices.index'))->assertOk();
+        $this->actingAs($admin)->get(route('bordereaux.index'))->assertOk();
 
         $this->artisan('demo:supprimer', ['--force' => true])->assertSuccessful();
 
         $this->assertSame(0, Facture::count());
         $this->assertSame(0, DB::table('bordereaux')->count());
-        $this->assertSame(0, DB::table('credits')->count());
         $this->assertSame([$vraiFournisseur->id], Fournisseur::query()->pluck('id')->all());
         $this->assertTrue(Service::query()->whereKey($vraiService->id)->exists());
         $this->assertSame([$courant->id], Exercice::query()->pluck('id')->all());

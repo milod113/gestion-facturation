@@ -7,8 +7,8 @@ use App\Http\Controllers\Admin\PdfSettingsController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\BordereauController;
-use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExerciceController;
 use App\Http\Controllers\FactureCircuitController;
 use App\Http\Controllers\FactureController;
 use App\Http\Controllers\FactureDocumentController;
@@ -57,7 +57,6 @@ Route::middleware('auth')->group(function () {
         ->middlewareFor(['edit', 'update'], 'permission:factures.update')
         ->middlewareFor('destroy', 'permission:factures.delete');
     Route::post('/factures/{facture}/circuit', FactureCircuitController::class)->middleware('permission:factures.view')->name('factures.circuit');
-    Route::get('/factures/{facture}/fiche-engagement', [FactureDocumentController::class, 'ficheEngagement'])->middleware('permission:factures.view')->name('factures.fiche-engagement');
     Route::post('/factures/{facture}/service-fait', [ServiceFaitController::class, 'store'])->middleware('permission:factures.attester')->name('factures.service-fait.store');
     Route::delete('/factures/{facture}/service-fait', [ServiceFaitController::class, 'destroy'])->middleware('permission:factures.attester')->name('factures.service-fait.destroy');
     Route::get('/factures/{facture}/attestation-service-fait', [ServiceFaitController::class, 'pdf'])->middleware('permission:factures.view')->name('factures.service-fait.pdf');
@@ -87,12 +86,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/bordereaux/{bordereau}', [BordereauController::class, 'show'])->middleware('permission:bordereaux.view')->name('bordereaux.show');
     Route::get('/bordereaux/{bordereau}/pdf', [BordereauController::class, 'pdf'])->middleware('permission:bordereaux.view')->name('bordereaux.pdf');
 
-    Route::get('/budget', [BudgetController::class, 'index'])->middleware('permission:budget.view')->name('budget.index');
-    Route::post('/budget/credits', [BudgetController::class, 'storeCredit'])->middleware('permission:budget.manage')->name('budget.credits.store');
-    Route::put('/budget/credits/{credit}', [BudgetController::class, 'updateCredit'])->middleware('permission:budget.manage')->name('budget.credits.update');
-    Route::delete('/budget/credits/{credit}', [BudgetController::class, 'destroyCredit'])->middleware('permission:budget.manage')->name('budget.credits.destroy');
-    Route::post('/budget/exercices', [BudgetController::class, 'storeExercice'])->middleware('permission:budget.manage')->name('budget.exercices.store');
-    Route::patch('/budget/exercices/{exercice}/statut', [BudgetController::class, 'toggleExercice'])->middleware('permission:budget.manage')->name('budget.exercices.statut');
+    Route::get('/exercices', [ExerciceController::class, 'index'])->middleware('permission:exercices.manage')->name('exercices.index');
+    Route::post('/exercices', [ExerciceController::class, 'store'])->middleware('permission:exercices.manage')->name('exercices.store');
+    Route::patch('/exercices/{exercice}/statut', [ExerciceController::class, 'toggle'])->middleware('permission:exercices.manage')->name('exercices.statut');
 
     Route::get('/referentiels', [ReferentielController::class, 'index'])->middleware('permission:referentiels.manage')->name('referentiels.index');
     Route::post('/referentiels/{type}', [ReferentielController::class, 'store'])->middleware('permission:referentiels.manage')->whereIn('type', ['services', 'imputations'])->name('referentiels.store');
@@ -103,7 +99,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/qualite', QualiteController::class)->middleware('permission:factures.view')->name('qualite.index');
 
     Route::get('/rapports', [RapportController::class, 'index'])->middleware('permission:factures.view')->name('rapports.index');
-    Route::get('/rapports/credits', [RapportController::class, 'credits'])->middleware('permission:budget.view')->name('rapports.credits');
     Route::get('/rapports/mandats', [RapportController::class, 'mandats'])->middleware('permission:factures.view')->name('rapports.mandats');
     Route::get('/rapports/dettes', [RapportController::class, 'dettes'])->middleware('permission:factures.view')->name('rapports.dettes');
 

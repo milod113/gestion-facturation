@@ -9,10 +9,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 export const STATUTS = {
     recue: { label: 'Reçue', tone: 'slate' },
     verifiee: { label: 'Vérifiée', tone: 'sky' },
+    transmise: { label: 'Transmise aux finances', tone: 'amber' },
     engagee: { label: 'Engagée', tone: 'violet' },
-    transmise_cf: { label: 'Transmise au CF', tone: 'amber' },
     visee: { label: 'Visée par le CF', tone: 'teal' },
-    rejetee: { label: 'Rejetée par le CF', tone: 'red' },
+    rejetee: { label: 'Retournée par les finances', tone: 'red' },
     mandatee: { label: 'Mandatée', tone: 'indigo' },
     payee: { label: 'Payée', tone: 'emerald' },
 };
