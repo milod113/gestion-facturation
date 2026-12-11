@@ -23,6 +23,7 @@ use App\Http\Controllers\RappelController;
 use App\Http\Controllers\ReferentielController;
 use App\Http\Controllers\RetardController;
 use App\Http\Controllers\ServiceFaitController;
+use App\Http\Controllers\SuiviFinancesController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -94,6 +95,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/referentiels/{type}', [ReferentielController::class, 'store'])->middleware('permission:referentiels.manage')->whereIn('type', ['services', 'imputations'])->name('referentiels.store');
     Route::put('/referentiels/{type}/{id}', [ReferentielController::class, 'update'])->middleware('permission:referentiels.manage')->whereIn('type', ['services', 'imputations'])->name('referentiels.update');
     Route::delete('/referentiels/{type}/{id}', [ReferentielController::class, 'destroy'])->middleware('permission:referentiels.manage')->whereIn('type', ['services', 'imputations'])->name('referentiels.destroy');
+
+    Route::get('/suivi-finances', [SuiviFinancesController::class, 'index'])->middleware('permission:factures.view')->name('suivi-finances.index');
+    Route::post('/relances', [SuiviFinancesController::class, 'store'])->middleware('permission:factures.suivi_finances')->name('relances.store');
+    Route::get('/relances/{relance}/pdf', [SuiviFinancesController::class, 'pdf'])->middleware('permission:factures.view')->name('relances.pdf');
 
     Route::get('/retards', RetardController::class)->middleware('permission:factures.view')->name('retards.index');
     Route::get('/qualite', QualiteController::class)->middleware('permission:factures.view')->name('qualite.index');

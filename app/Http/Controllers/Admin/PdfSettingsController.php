@@ -63,6 +63,13 @@ class PdfSettingsController extends Controller
         $donnees = match ($type) {
             'attestation' => ['facture' => $factures->first()->forceFill(['service_fait_le' => now()->subDays(19)->toDateString(), 'service_fait_signataire' => 'M. Benali, chef du service Pharmacie'])],
             'mandats', 'dettes' => self::exempleRapport($type),
+            'relance' => ['relance' => new \App\Models\Relance(['numero' => now()->year.'/R001', 'date_relance' => now()->toDateString(), 'destinataire' => Bordereau::DESTINATAIRE]),
+                'factures' => $factures->map(function ($facture, $index) {
+                    $facture->setRelation('pivot', new \Illuminate\Database\Eloquent\Relations\Pivot(['jours' => 34 - $index * 6, 'etape' => $index ? 'engagee' : 'transmise']));
+                    $facture->setRelation('bordereaux', collect([new Bordereau(['numero' => now()->year.'/041', 'date_envoi' => now()->subDays(40)->toDateString()])]));
+
+                    return $facture;
+                })],
             'bordereau' => ['bordereau' => new Bordereau(['numero' => now()->year.'/001', 'date_envoi' => now()->toDateString(), 'destinataire' => Bordereau::DESTINATAIRE]), 'factures' => $factures],
             default => [
                 'titre' => $type === 'releve' ? 'Relevé des factures — '.$factures->first()->fournisseur->raison_sociale : 'État récapitulatif des factures',

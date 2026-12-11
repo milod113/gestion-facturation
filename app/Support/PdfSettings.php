@@ -17,6 +17,7 @@ class PdfSettings
     public const DOCUMENTS = [
         'attestation' => 'Attestation de service fait',
         'bordereau' => "Bordereau d'envoi aux finances",
+        'relance' => 'Lettre de relance aux finances',
         'etat' => 'État récapitulatif des factures',
         'releve' => 'Relevé fournisseur',
         'mandats' => 'État des factures mandatées',
@@ -52,6 +53,7 @@ class PdfSettings
             'signatures' => [
                 'attestation' => ['Le chef du service destinataire', 'Le responsable de la réception'],
                 'bordereau' => ['Le chef du bureau de la facturation', 'Le directeur des moyens matériels'],
+                'relance' => ['Le directeur des moyens matériels'],
                 'etat' => ['Le chef du bureau de la facturation'],
                 'releve' => ['Le chef du bureau de la facturation'],
                 'mandats' => ['Le chef du bureau de la facturation', 'Le directeur des moyens matériels'],

@@ -22,6 +22,7 @@ export const shortcutGroups = [
             { keys: [['G'], ['X']], label: 'Exercices', route: 'exercices.index', permission: 'exercices.manage', available: true },
             { keys: [['G'], ['Q']], label: 'Qualite des donnees', route: 'qualite.index', permission: 'factures.view', available: true },
             { keys: [['G'], ['E']], label: 'Rapports officiels (etats a imprimer)', route: 'rapports.index', permission: 'factures.view', available: true },
+            { keys: [['G'], ['S']], label: 'Suivi des finances (relances, retours)', route: 'suivi-finances.index', permission: 'factures.view', available: true },
             { keys: [['G'], ['T']], label: 'Factures en retard', route: 'retards.index', permission: 'factures.view', available: true },
             { keys: [['G'], ['P']], label: 'Mes rappels', route: 'rappels.index', available: true },
             { keys: [['G'], ['H']], label: 'Aide et raccourcis', route: 'help', available: true },

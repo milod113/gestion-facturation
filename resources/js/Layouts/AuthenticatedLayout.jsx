@@ -21,6 +21,7 @@ const navigationGroups = [
         items: [
             { label: 'Factures', description: 'Réception, service fait, vérification', href: 'factures.index', active: 'factures.*', icon: 'receipt', permission: 'factures.view' },
             { label: "Bordereaux d'envoi", description: 'Transmission aux finances', href: 'bordereaux.index', active: 'bordereaux.*', icon: 'send', permission: 'bordereaux.view' },
+            { label: 'Suivi des finances', description: 'Relances et dossiers retournés', href: 'suivi-finances.index', active: 'suivi-finances.*', icon: 'reply', permission: 'factures.view' },
             { label: 'Marchés et BC', description: 'Conventions et bons de commande', href: 'marches.index', active: 'marches.*', icon: 'file', permission: 'marches.view' },
             { label: 'Fournisseurs', description: 'Fiches et relevés', href: 'fournisseurs.index', active: 'fournisseurs.*', icon: 'users', permission: 'fournisseurs.view' },
         ],
@@ -306,6 +307,7 @@ const iconPaths = {
     moon: <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3 6.5 6.5 0 0 0 21 12.8Z" />,
     send: <><path d="m22 2-7 20-4-9-9-4 20-7Z" /><path d="M22 2 11 13" /></>,
     file: <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></>,
+    reply: <><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></>,
     calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
     wallet: <><path d="M3 7a2 2 0 0 1 2-2h13v4" /><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2Z" /><circle cx="16" cy="14.5" r="1.2" /></>,
     printer: <><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><path d="M6 14h12v7H6z" /></>,

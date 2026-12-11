@@ -108,6 +108,11 @@ class Facture extends Model
         return $this->belongsToMany(Bordereau::class);
     }
 
+    public function relances(): BelongsToMany
+    {
+        return $this->belongsToMany(Relance::class)->withPivot('jours', 'etape');
+    }
+
     public function auditLabel(): string
     {
         return 'Facture '.$this->numero_facture;

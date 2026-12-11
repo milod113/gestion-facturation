@@ -98,7 +98,7 @@ class FactureController extends Controller
     {
         $facture->load(
             'fournisseur', 'service:id,code,nom', 'imputation:id,code,libelle', 'exercice:id,annee,statut', 'marche:id,type,numero,objet,montant',
-            'lignes', 'etapes', 'piecesJointes.user:id,name', 'bordereaux:id,numero,date_envoi', 'creator:id,name', 'editor:id,name', 'attestePar:id,name',
+            'lignes', 'etapes', 'piecesJointes.user:id,name', 'bordereaux:id,numero,date_envoi', 'relances:id,numero,date_relance', 'creator:id,name', 'editor:id,name', 'attestePar:id,name',
         );
         $user = $request->user();
 

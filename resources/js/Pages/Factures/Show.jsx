@@ -69,6 +69,7 @@ export default function Show({ facture, actions, historique, rappels }) {
                                 <Info label="Mandat" value={facture.n_mandat && `N° ${facture.n_mandat} du ${shortDate(facture.date_mandat)}`} />
                                 <Info label="Payée le" value={facture.date_paiement && shortDate(facture.date_paiement)} />
                                 <Info label="Bordereau d'envoi" value={facture.bordereaux?.map((bordereau) => <Link key={bordereau.id} href={route('bordereaux.show', bordereau.id)} className="mr-2 font-semibold text-brand-700 hover:underline dark:text-brand-300">n° {bordereau.numero}</Link>)} />
+                                <Info label="Relances aux finances" value={facture.relances?.length > 0 && facture.relances.map((relance) => <a key={relance.id} href={route('relances.pdf', relance.id)} target="_blank" rel="noreferrer" className="mr-2 font-semibold text-brand-700 hover:underline dark:text-brand-300">n° {relance.numero} du {shortDate(relance.date_relance)}</a>)} />
                                 <Info label="Observation" value={facture.observation} wide />
                             </dl>
                         </Card>
